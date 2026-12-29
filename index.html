@@ -82,7 +82,7 @@ p{margin:0 0 8px;color:var(--dim);font-size:14px}
 <h2>每排燈數</h2><div id="cnt"></div><h2>空間</h2><div id="s5"></div>
 <h2>畫質</h2><div class="f"><label for="ql">等級</label><select id="ql"><option value="-1">自動</option><option value="0">順暢</option><option value="1">標準</option><option value="2">精緻</option></select></div><h2>存檔</h2><p>寫的內容會自動暫存在這個瀏覽器。寫好後請存成檔案，換電腦或換網址都能再打開。</p><div class="row" style="margin-bottom:6px"><button id="sf" hidden>存成檔案</button><button id="of">開啟檔案</button><input type="file" id="ofi" accept=".json,application/json" hidden></div><div class="row"><button id="exp">複製設定碼</button><button id="imp">貼上設定碼</button><button id="reset">回到範例</button></div>
 <div id="impbox" hidden style="margin-top:8px"><textarea id="code" rows="4" aria-label="設定碼"></textarea><button id="impgo" style="margin-top:6px">載入</button></div></section>
-<section data-p="gear" hidden><div id="s8"></div><p>點一下加到台上，在舞台上直接拖著擺。</p><div class="row g" style="--n:3" id="add"></div><div id="it" hidden><h2 id="itn"></h2><div class="f"><label for="nm">名稱</label><input type="text" id="nm" maxlength="14"></div><div class="f" id="ab"><label for="ac">動作</label><select id="ac"></select></div><div id="s6"></div><div class="row"><button id="dup">複製一個</button><button id="del">移除</button></div></div></section>
+<section data-p="gear" hidden><div id="s8"></div><p>點一下加到台上，在舞台上直接拖著擺。</p><div class="row g" style="--n:3" id="add"></div><div id="it" hidden><h2 id="itn"></h2><div class="f"><label for="nm">名稱</label><input type="text" id="nm" maxlength="14"></div><div class="f" id="ab"><label for="ac">動作</label><select id="ac"></select></div><div id="s6"></div><div class="row"><button id="dup">複製一個</button><button id="del">移除</button></div></div><p>人物模型：<a href="https://vinish.dev/free-3d-models/" target="_blank" rel="noopener" style="color:inherit">vinish.dev</a>（<a href="https://creativecommons.org/licenses/by/4.0/deed.zh-hant" target="_blank" rel="noopener" style="color:inherit">CC BY 4.0</a>，有修改）。鼓組模型：<a href="https://grab3d.com/models/music/drum-kit/" target="_blank" rel="noopener" style="color:inherit">Grab3D</a>（CC0）。</p></section>
 <section data-p="led" hidden><div class="f"><label for="lm">畫面</label><select id="lm"><option value="0">關閉</option><option value="1">流動漸層</option><option value="2">掃描線</option><option value="3">擴散圓環</option><option value="4">節拍方格</option><option value="6">音樂等化器</option><option value="5">我的素材</option></select></div>
 <div class="f"><label for="la">主色</label><input type="color" id="la" style="width:100%;height:40px;border:0;background:none"></div><div class="f"><label for="lb">副色</label><input type="color" id="lb" style="width:100%;height:40px;border:0;background:none"></div><div id="s7"></div>
 <h2>放自己的 VJ 素材</h2><p>圖片或影片都可以，影片會循環靜音播放。素材只留在這次開啟，重新整理後要再選一次。</p><input type="file" id="lf" accept="image/*,video/*" aria-label="選擇素材"></section>
@@ -206,9 +206,24 @@ const sc=new T.Scene(),cam=new T.PerspectiveCamera(42,1,.1,200),N32=IDS.length,N
 const shRT=new T.WebGLRenderTarget(3072,1536);shRT.depthTexture=new T.DepthTexture(3072,1536,T.UnsignedIntType);shRT.depthTexture.compareFunction=T.LessEqualCompare;shRT.depthTexture.minFilter=shRT.depthTexture.magFilter=T.LinearFilter;
 const ledRT=new T.WebGLRenderTarget(256,128,{generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter,depthBuffer:false});
 const U={lp:{value:IDS.map(()=>new T.Vector4())},ld:{value:IDS.map(()=>new T.Vector4(0,-1,0,1))},lc:{value:IDS.map(()=>new T.Vector3())},amb:{value:.1},led:{value:new T.Vector3()},ledz:{value:-5},time:{value:0},haze:{value:.6},sh:{value:shRT.depthTexture},shon:{value:1},sg:{value:SA.map(a=>new T.Vector2(Math.cos(a),Math.sin(a)))},ledt:{value:ledRT.texture},ledb:{value:new T.Vector4()}};
-const litMat=(gloss,grid,ex=36,ns=0)=>new T.ShaderMaterial({uniforms:U,vertexColors:true,defines:{GL:gloss.toFixed(2),EX:ex.toFixed(1),TF:TF.toFixed(2),GR:grid?1:0,NS:ns},side:T.DoubleSide,
- vertexShader:`varying vec3 P,N,K;void main(){vec4 w=modelMatrix*vec4(position,1.);P=w.xyz;N=normalize(mat3(modelMatrix)*normal);K=color;gl_Position=projectionMatrix*viewMatrix*w;}`,
- fragmentShader:`uniform vec4 lp[${NL}];uniform vec4 ld[${NL}];uniform vec3 lc[${NL}];uniform highp sampler2DShadow sh;uniform float shon;uniform vec2 sg[4];uniform sampler2D ledt;uniform vec4 ledb;uniform float amb,ledz;uniform vec3 led;varying vec3 P,N,K;
+const litMat=(gloss,grid,ex=36,ns=0,map,tint)=>new T.ShaderMaterial({uniforms:map||tint?{...U,map:{value:map||null},tint:{value:tint||new T.Color(1,1,1)}}:U,vertexColors:!map,defines:{...(map?{MP:1}:{}),...(map||tint?{TN:1}:{}),GL:gloss.toFixed(2),EX:ex.toFixed(1),TF:TF.toFixed(2),GR:grid?1:0,NS:ns},side:T.DoubleSide,
+ vertexShader:`#include <skinning_pars_vertex>
+varying vec3 P,N,K;varying vec2 uvm;void main(){vec3 transformed=position,objectNormal=normal;
+#include <skinbase_vertex>
+#include <skinnormal_vertex>
+#include <skinning_vertex>
+ vec4 w=modelMatrix*vec4(transformed,1.);P=w.xyz;N=normalize(mat3(modelMatrix)*objectNormal);
+#ifdef MP
+ K=vec3(1.);uvm=uv;
+#else
+ K=color;uvm=vec2(0.);
+#endif
+ gl_Position=projectionMatrix*viewMatrix*w;}`,
+ fragmentShader:`uniform vec4 lp[${NL}];uniform vec4 ld[${NL}];uniform vec3 lc[${NL}];uniform highp sampler2DShadow sh;uniform float shon;uniform vec2 sg[4];uniform sampler2D ledt;uniform vec4 ledb;uniform float amb,ledz;uniform vec3 led;varying vec3 P,N,K;varying vec2 uvm;
+#ifdef TN
+ uniform sampler2D map;uniform vec3 tint;
+#endif
+
  float shd(int i,vec3 p){int g=i/8;vec3 a=p-lp[i].xyz;float c=sg[g].x,s=sg[g].y,y=c*a.y+s*a.z,d=s*a.y-c*a.z;if(d<.35)return 1.;vec2 u=vec2(a.x,y)/d/TF;if(max(abs(u.x),abs(u.y))>.97)return 1.;return texture(sh,vec3((vec2(float(i-g*8),float(g))+.5+.5*u)/vec2(8.,4.),(40./39.7)*(1.-.3/(d-.05))));}
  void main(){vec3 n=normalize(N),V=normalize(cameraPosition-P);if(dot(n,V)<0.)n=-n;vec3 d=vec3(amb*(.55+.45*n.y)),s=vec3(0.);
  for(int i=0;i<${NL};i++){if(lc[i].x+lc[i].y+lc[i].z<.002)continue;vec3 l=P-lp[i].xyz;float r=length(l);l/=r;float c=dot(l,ld[i].xyz),o=smoothstep(ld[i].w,mix(ld[i].w,1.,.45),c);if(o<=0.)continue;
@@ -217,7 +232,14 @@ const litMat=(gloss,grid,ex=36,ns=0)=>new T.ShaderMaterial({uniforms:U,vertexCol
  if(NS==0&&shon>.5&&i<32)o*=mix(.06,1.,shd(i,P+n*.05));
  vec3 e=lc[i]*o*9./(3.+r*r*.12);d+=e*(max(dot(n,-l),0.)*.9+.06);s+=e*pow(max(dot(n,normalize(V-l)),0.),EX)*GL;}
  float z=max(P.z-ledz,.2);d+=led*(.35+.65*max(-n.z,n.y*.7))*1.6/(1.+z*z*.09);
- vec3 k=K,rf=vec3(0.);if(GR==1&&n.y>.9){vec2 g=abs(fract(P.xz/2.)-.5);k*=(.86+.28*fract(sin(dot(floor(P.xz/2.),vec2(12.99,78.23)))*43758.5))*(1.-.35*smoothstep(.49,.498,max(g.x,g.y)));
+ vec3 k=K,rf=vec3(0.);
+#ifdef MP
+ k*=texture2D(map,uvm).rgb;
+#endif
+#ifdef TN
+ k*=tint;
+#endif
+ if(GR==1&&n.y>.9){vec2 g=abs(fract(P.xz/2.)-.5);k*=(.86+.28*fract(sin(dot(floor(P.xz/2.),vec2(12.99,78.23)))*43758.5))*(1.-.35*smoothstep(.49,.498,max(g.x,g.y)));
  vec3 rr=reflect(-V,n);if(rr.z<-.02){float t=(ledz+.12-P.z)/rr.z;vec2 uv=((P+rr*t).xy-ledb.xy)/ledb.zw+.5,b=smoothstep(vec2(-.07),vec2(.07),uv)*smoothstep(vec2(1.07),vec2(.93),uv);if(t>0.)rf=pow(textureLod(ledt,clamp(uv,0.,1.),1.+t*.32).rgb,vec3(2.2))*b.x*b.y*(.07+.8*pow(1.-max(dot(n,V),0.),2.5));}}
  s+=(led*.5+amb*.25)*pow(1.-max(dot(n,V),0.),3.)*GL;
  vec3 c=1.-exp(-(k*d+s+rf));gl_FragColor=vec4(pow(c,vec3(.4545)),1.);}`});
@@ -323,8 +345,53 @@ function pose(o,ro,n){const j=o.userData.j,A=ro=='still'?0:D.stage.mo/70,b=beat,
  else if(sit){const h=x=>Math.max(0,Math.cos(P2*x))**2,k=Math.min(1.3,A),a=1-h(b*2),c=1-h(b/2+.5);arm(R1,R2,-.62-.12*k*a,-.35,-.1,-.62-.42*k*a);arm(A1,A2,-.5-.42*k*c,.25,.1,-.6-.75*k*c)}
  else arm(R1,R2,-.12-.18*A*sw,0,-.12,-.35-.25*A*pu),arm(A1,A2,-.12+.18*A*sw,0,.12,-.35-.25*A*pu);
  if(R2.geometry!==j.fa&&!sit||ro=='sing')R2.geometry=ro=='sing'?j.fm:j.fa}
-const acts=()=>itemM.forEach((m,i)=>{const p=m.userData.p;if(p)pose(p,m.userData.d?'drum':role(D.items[i]),i)});
-const gI=new T.Group();sc.add(gI);function items(){shD=1;for(const m of itemM)gI.remove(m);itemM=D.items.map((it,i)=>{let m;if(it.k=='person'){m=new T.Group();m.add(m.userData.p=actor(i))}else{m=new T.Mesh(kitG[it.k]??=merge(KIT[it.k][1]),mLit);if(it.k=='drum'){const p=m.userData.p=actor(i,1);p.position.z=-.62;m.userData.d=1;m.add(p)}}m.position.set(it.x,0,it.z);m.rotation.y=it.r*Math.PI/180;m.userData.i=i;gI.add(m);return m});shL=[];for(const m of itemM)m.traverse(o=>{if(o.isMesh)shL.push([o,o.material])});acts();if(selItem>=D.items.length)selItem=-1;itemUI();planUI()}
+/* 精緻模型（GLB）：載入前或載入失敗時，沿用上面的簡單人偶和 KIT 的鼓 */
+const MD={},CAST={drum:'cap',sing:'hoodie',gtr:'flannel',bass:'tee'},TINT=[[1,1,1],[3.2,.9,.55],[.5,1.1,.9],[1.7,1.5,1.1]];
+async function loadBand(){try{const{GLTFLoader}=await import('./gltf-loader.min.js'),L=new GLTFLoader();
+ await Promise.allSettled(['hoodie','flannel','tee','cap','drums'].map(async k=>{const s=(await L.loadAsync(`./models/${k}.glb`)).scene,o={parts:[]};
+  s.traverse(m=>{if(!m.isMesh)return;const mp=m.material.map,c=m.material.color;if(mp)mp.anisotropy=4;o.parts.push([m.geometry,k=='drums'?litMat(.55,0,30,0,mp):m.material.name,mp,c]);if(m.isSkinnedMesh){o.bones=m.skeleton.bones;o.inv=m.skeleton.boneInverses}});MD[k]=o}))}catch{}
+ if(Object.keys(MD).length&&!drag&&!pd)items();else if(Object.keys(MD).length)addEventListener('pointerup',()=>setTimeout(items),{once:true})}
+/* 決定每位樂手用哪個角色：依職務優先，重複時換衣服顏色 */
+function cast3(L){const n={},r=[],ks=['hoodie','flannel','tee','cap'].filter(k=>MD[k]);if(!ks.length)return r;const take=(i,k)=>{n[k]=(n[k]||0)+1;r[i]=[k,n[k]-1]};
+ L.forEach((it,i)=>{if(it.k=='drum'&&MD.drums)take(i,MD.cap?'cap':ks[0])});
+ const later=[];L.forEach((it,i)=>{if(it.k!='person')return;const k=CAST[role(it)];if(MD[k]&&!n[k])take(i,k);else later.push(i)});
+ for(const i of later)take(i,ks.reduce((a,b)=>(n[b]||0)<(n[a]||0)?b:a));return r}
+const matB={};
+function body(k,v){const o=MD[k],root=o.bones[0].clone(true),by={};root.traverse(b=>by[b.name]=b);const sk=new T.Skeleton(o.bones.map(b=>by[b.name]),o.inv),g=new T.Group();g.add(root);v%=TINT.length;
+ for(const[geo,name,mp,c]of o.parts){const dye=name=='top'||/^Flannel/.test(name),mt=name=='shadow'?shM:matB[k+name+(dye?v:0)]??=litMat(.25,0,20,0,mp,new T.Color().copy(c).multiply(new T.Color(...(dye?TINT[v]:TINT[0])))),m=new T.SkinnedMesh(geo,mt);
+  m.bind(sk,new T.Matrix4());m.userData.sh=name=='shadow'?1:0;m.visible=name!='shadow';m.boundingSphere=new T.Sphere(new T.Vector3(0,.9,0),1.3);m.boundingBox=new T.Box3(new T.Vector3(-.36,0,-.3),new T.Vector3(.36,1.76,.4));g.add(m)}
+ const add=(p,geo)=>{const m=new T.Mesh(geo,mLit);by[p].add(m);return m},dir=(a,b)=>by[b].position.clone().normalize();
+ const st=()=>merge([C(.007,.01,.4,0,.13,0,'#d9b98a')]);
+ return{root:g,by,sk,dU:{L:dir(0,'LowerArm_L'),R:dir(0,'LowerArm_R')},dF:{L:dir(0,'Hand_L'),R:dir(0,'Hand_R')},
+  gt:add('Chest',held('hg','#d0392f')),mic:add('Hand_R',PG.mc3??=merge([C(.018,.013,.17,0,0,0,'#2c2c32'),S(.031,0,.1,0,'#c8c8d0')])),sL:add('Hand_L',PG.st3??=st()),sR:add('Hand_R',PG.st3)}}
+const iv=new T.Vector3(),iw=new T.Vector3(),ix=new T.Vector3(),ip=new T.Quaternion(),iq=new T.Quaternion(),iDn=new T.Vector3(0,-1,0);
+/* 兩節 IK：把 A→B→端點 伸到父座標的 (x,y,z)，pole 是手肘或膝蓋彎的方向 */
+function ik(A,B,E,x,y,z,px,py,pz){const a=B.position.length(),b=E.position.length();iv.set(x,y,z).sub(A.position);const d=Math.min(iv.length(),(a+b)*.998);iv.normalize();
+ iw.set(px,py,pz).addScaledVector(iv,-iv.dot(iw)).normalize();const c=(a*a+d*d-b*b)/(2*a*d),s=Math.sqrt(Math.max(0,1-c*c));
+ ix.copy(iv).multiplyScalar(a*c).addScaledVector(iw,a*s);iv.multiplyScalar(d).sub(ix).normalize();
+ A.quaternion.setFromUnitVectors(iw.copy(B.position).normalize(),ix.normalize());ip.setFromUnitVectors(iw.copy(E.position).normalize(),iv);B.quaternion.copy(A.quaternion).invert().multiply(ip)}
+/* 讓手上的東西（本身朝 +y）在胸口座標指向 (x,y,z) */
+const aim3=(m,A,B,H,x,y,z)=>{ip.copy(A.quaternion).multiply(B.quaternion).multiply(H.quaternion).invert();m.quaternion.copy(ip).multiply(iq.setFromUnitVectors(iv.set(0,1,0),iw.set(x,y,z).normalize()))};
+/* 沿用 pose() 算好的人偶角度，換算到 GLB 骨架；彈琴和打鼓的手腳改用 IK 對準位置 */
+function pose3(o,ro,n){const j=o.userData.j,b=o.userData.b,B=b.by,A=ro=='still'?0:D.stage.mo/70,sit=ro=='drum',bt=beat;
+ const G=ro=='gtr'||ro=='bass';b.gt.visible=G;b.mic.visible=ro=='sing';b.sL.visible=b.sR.visible=sit;
+ const e=j.tor.rotation,h=j.head.rotation;B.Spine.rotation.set(e.x*.5,e.y*.5,e.z*.5);B.Chest.rotation.copy(B.Spine.rotation);B.Neck.rotation.set(h.x*.4,h.y*.4,h.z*.4);B.Head.rotation.set(h.x*.6,h.y*.6,h.z*.6);
+ if(sit){B.Hips.position.set(-.03,.95,-.47);B.Hips.rotation.set(0,0,0);B.Spine.rotation.x+=.05;
+  const k=Math.max(0,Math.cos(P2*bt))**4*A;
+  ik(B.UpperLeg_L,B.LowerLeg_L,B.Foot_L,.36,-.54,.36,.35,1,.6);ik(B.UpperLeg_R,B.LowerLeg_R,B.Foot_R,-.1,-.53+.03*(1-k),.36,-.5,1,.6);
+  for(const s of['L','R'])B['Foot_'+s].quaternion.copy(B['UpperLeg_'+s].quaternion).multiply(B['LowerLeg_'+s].quaternion).invert();
+  const hit=x=>1-Math.max(0,Math.cos(P2*x))**2,m=Math.min(1.2,A),r=hit(bt*2)*m,l=hit(bt/2+.5)*m;
+  hand3(b,'R',-.36,-.06+.1*r,.38,-.75,.05+.5*r,.55);hand3(b,'L',.22,-.36+.2*l,.17,.35,-.1+.7*l,.8);return}
+ B.Hips.position.set(j.hip.position.x,o.userData.b.h0??=B.Hips.position.y,0);B.Hips.position.y+=(j.hip.position.y-.885)*1.017;B.Hips.rotation.copy(j.hip.rotation);
+ ['L','R'].forEach((s,i)=>{const[a,c]=j.L[1-i];B['UpperLeg_'+s].quaternion.copy(a.quaternion);B['LowerLeg_'+s].quaternion.copy(c.quaternion);B['Foot_'+s].rotation.set(-a.rotation.x-c.rotation.x,0,-a.rotation.z)});
+ if(G){const f=ro=='gtr'?2:1,s=Math.sin(P2*bt*f);b.gt.geometry=ro=='gtr'?held('hg','#d0392f'):held('hb','#5a7fd8');b.gt.position.set(0,-.285,-.03);b.gt.rotation.z=j.g.rotation.z;
+  ik(B.UpperArm_R,B.LowerArm_R,B.Hand_R,-.17,-.1+.045*A*s,.265,-1,-.3,-.4);ik(B.UpperArm_L,B.LowerArm_L,B.Hand_L,.3+.04*A*Math.sin(P2*bt/16),-.045,.16,.8,-1,-.3);return}
+ if(ro=='keys'){const k=Math.sin(P2*bt*2),l=Math.sin(P2*bt+1),w=.12*A*Math.sin(P2*bt/16);ik(B.UpperArm_R,B.LowerArm_R,B.Hand_R,-.19+w,-.17+.025*A*k,.36,-.8,-1,-.4);ik(B.UpperArm_L,B.LowerArm_L,B.Hand_L,.19+w,-.17+.025*A*l,.36,.8,-1,-.4);return}
+ for(const[s,[a,c]]of[['L',j.A],['R',j.R]]){ip.setFromUnitVectors(b.dU[s],iDn);B['UpperArm_'+s].quaternion.copy(a.quaternion).multiply(ip);B['LowerArm_'+s].quaternion.copy(ip).invert().multiply(c.quaternion).multiply(ip)}
+ if(ro=='sing'){ik(B.UpperArm_R,B.LowerArm_R,B.Hand_R,-.07,.17,.23,-.7,-1,.1);aim3(b.mic,B.UpperArm_R,B.LowerArm_R,B.Hand_R,.25,.75,-.6);b.mic.position.copy(b.dF.R).multiplyScalar(.07)}}
+function hand3(b,s,x,y,z,dx,dy,dz){const B=b.by,U=B['UpperArm_'+s],F=B['LowerArm_'+s],H=B['Hand_'+s],m=s=='L'?b.sL:b.sR;ik(U,F,H,x,y,z,s=='L'?1:-1,-.7,-.4);aim3(m,U,F,H,dx,dy,dz);m.position.copy(b.dF[s]).multiplyScalar(.07)}
+const acts=()=>itemM.forEach((m,i)=>{const p=m.userData.p;if(p){const r=m.userData.d?'drum':role(D.items[i]);pose(p,r,i);if(p.userData.b)pose3(p,r,i)}});
+const gI=new T.Group();sc.add(gI);function items(){shD=1;for(const m of itemM){gI.remove(m);m.userData.p?.userData.b?.sk.dispose()}const who=cast3(D.items);itemM=D.items.map((it,i)=>{let m;const w=who[i];if(w){m=it.k=='drum'?new T.Mesh(kitG.riser3??=merge(KIT.drum[1].slice(0,1)),mLit):new T.Group();if(it.k=='drum'){m.userData.d=1;for(const[g,k]of MD.drums.parts){const x=new T.Mesh(g,k);x.position.y=.3;m.add(x)}}const p=m.userData.p=actor(i,it.k=='drum'),b=p.userData.b=body(...w);m.add(b.root)}else if(it.k=='person'){m=new T.Group();m.add(m.userData.p=actor(i))}else{m=new T.Mesh(kitG[it.k]??=merge(KIT[it.k][1]),mLit);if(it.k=='drum'){const p=m.userData.p=actor(i,1);p.position.z=-.62;m.userData.d=1;m.add(p)}}m.position.set(it.x,0,it.z);m.rotation.y=it.r*Math.PI/180;m.userData.i=i;gI.add(m);return m});shL=[];for(const m of itemM)m.traverse(o=>{if(o.isMesh)shL.push([o,o.material,o.userData.sh])});acts();if(selItem>=D.items.length)selItem=-1;itemUI();planUI()}
 const box=new T.BoxHelper(new T.Mesh(new T.BoxGeometry()));box.material.color.setRGB(1,.415,.333,T.LinearSRGBColorSpace);box.layers.set(1);sc.add(box);
 
 /* ---------- 燈光運算 ---------- */
@@ -530,9 +597,9 @@ function imagR(){const n=Math.floor(beat/16);if(n!==shot){shot=n;const p=D.items
 // 燈的位置不動，所以每顆燈的陰影圖在器材或舞台改變時整批重畫
 const shC=new T.PerspectiveCamera(2*Math.atan(TF)*180/Math.PI,1,.3,40),shM=new T.MeshBasicMaterial({side:T.DoubleSide});
 const tiles=[...Array(32).keys()];let shN=0;
-function shadows(list){for(const e of shL)e[0].material=shM;ren.autoClear=false;shRT.scissorTest=true;
+function shadows(list){for(const e of shL){e[0].material=shM;if(e[2]!=null)e[0].visible=!!e[2]}ren.autoClear=false;shRT.scissorTest=true;
  for(const k of list){const f=FX[k],x=k%8*384,y=(k>>3)*384;shRT.viewport.set(x,y,384,384);shRT.scissor.set(x,y,384,384);ren.setRenderTarget(shRT);ren.clear();if(!f.on)continue;shC.position.copy(f.pos);shC.rotation.x=SA[k>>3];shC.updateMatrixWorld();ren.render(gI,shC)}
- shRT.scissorTest=false;ren.setRenderTarget(null);ren.autoClear=true;for(const e of shL)e[0].material=e[1]}
+ shRT.scissorTest=false;ren.setRenderTarget(null);ren.autoClear=true;for(const e of shL){e[0].material=e[1];if(e[2]!=null)e[0].visible=!e[2]}}
 const oc=new T.OrthographicCamera(-.5,.5,.5,-.5,-1,1),qs=new T.Scene(),qm=new T.Mesh(new T.PlaneGeometry(1,1));qm.frustumCulled=false;qs.add(qm);
 const pass=(m,t)=>{qm.material=m;ren.setRenderTarget(t);ren.render(qs,oc)},qv='varying vec2 q;void main(){q=uv;gl_Position=vec4(position.xy*2.,0.,1.);}',fs=(u,f)=>new T.ShaderMaterial({uniforms:u,vertexShader:qv,fragmentShader:'varying vec2 q;uniform sampler2D t,u;uniform vec2 d;'+f,depthTest:false,depthWrite:false});
 let sRT,bA,bB;const mB=fs({t:{value:null},d:{value:new T.Vector2()}},'void main(){vec3 c=vec3(0.);for(int i=0;i<4;i++){vec2 o=vec2(i%2,i/2)-.5;vec3 x=texture2D(t,q+o*d*2.).rgb;c+=x*smoothstep(.5,1.,max(x.r,max(x.g,x.b)));}gl_FragColor=vec4(c*.25,1.);}'),
@@ -592,6 +659,6 @@ function frame(t){const raw=(t-pt)/1000;pt=t;const dt=Math.min(.1,Math.max(0,raw
  if(mu?.duration){$('tl').children[0].style.width=mu.currentTime/mu.duration*100+'%';if(!mu.paused&&!armed&&D.tc.length){const i=D.tc.findLastIndex(e=>e.t<=mu.currentTime);if(i>=0&&i!==tcAt){tcAt=i;goTo(D.cues.findIndex(c=>c.id===D.tc[i].id),1)}}}
  camera(dt);lights(dt);if(!frozen||shD)acts();const m=itemM[selItem];box.visible=!!m&&tab=='gear'&&!showing;if(box.visible)box.setFromObject(m);draw()}
 function start(d){let o;try{o=norm(d?.cues?d:JSON.parse(localStorage.getItem(KEY)))}catch{}const fresh=!o;D=o||norm(sample());if(fresh){const c=D.cues[3];D.live=clone(c.s);D.led={...c.led};D.cur=c.id}
- press($('frz'),frozen);sel=new Set(IDS.filter(i=>i.startsWith('back')));tabTo('light');refresh();size();camTo('觀眾席',1);still();$('load').remove();ren.setAnimationLoop(frame);const m=/^#r=(sl[a-z0-9]{12})$/.exec(location.hash);if(m&&self.Peer)join(m[1]);addEventListener('hashchange',()=>{if(location.hash.startsWith('#r='))location.reload()})}
+ press($('frz'),frozen);sel=new Set(IDS.filter(i=>i.startsWith('back')));tabTo('light');refresh();size();camTo('觀眾席',1);still();$('load').remove();loadBand();ren.setAnimationLoop(frame);const m=/^#r=(sl[a-z0-9]{12})$/.exec(location.hash);if(m&&self.Peer)join(m[1]);addEventListener('hashchange',()=>{if(location.hash.startsWith('#r='))location.reload()})}
 const hot=window.claude?.hot;hot?.snapshot?.(()=>D);if(hot?.ready)hot.ready(start);else start(hot?.data);
 </script></body></html>
