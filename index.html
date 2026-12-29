@@ -52,7 +52,7 @@ p{margin:0 0 8px;color:var(--dim);font-size:14px}
 <div id="tools"><span id="cs" role="status" hidden>連線中</span><div id="cams"></div><div><button id="pb" aria-pressed="false">站位圖</button><button id="aim" aria-pressed="false">瞄準</button><button id="frz" aria-pressed="false">停格</button><button id="bo" aria-pressed="false">全暗</button><button id="full">投影</button><button id="link" hidden>連手機</button><button id="only" hidden aria-pressed="false">看3D畫面</button></div></div>
 <style>
 #app.show{grid-template:minmax(0,1fr)/minmax(0,1fr)}#app.show #side,#app.show #deck,#app.show #tools,#app.show h1,#app.show #plan{display:none}#app.show #view #c{width:100%}
-#qr{position:absolute;inset:0;z-index:4;background:#000c;display:grid;place-content:center;justify-items:center;gap:10px;text-align:center;padding:16px}#qr>div{background:#fff;padding:14px;border-radius:8px;line-height:0}#qr svg{width:min(240px,34vh);height:auto}#qr p{color:var(--ink);max-width:26em;margin:0}
+#qr{position:fixed;inset:0;z-index:9;overflow:auto;background:#000d;display:grid;place-content:safe center;justify-items:center;gap:10px;text-align:center;padding:16px}#qr>div{background:#fff;padding:14px;border-radius:8px;line-height:0}#qr svg{width:min(240px,34vh);height:auto}#qr p{color:var(--ink);max-width:26em;margin:0}#qx{min-width:160px;min-height:48px}
 </style><div id="qr" hidden><p id="qs"></p><div id="qc"></div><p>用手機相機掃描，手機就變成控制台。有這個連結的人都能控制，請不要公開。</p><button id="qx">關閉</button></div>
 <div id="msg" role="status"></div></main>
 <style>
@@ -641,6 +641,8 @@ function host(){let id;try{id=localStorage.getItem('stage-light-peer')}catch{}if
  mate.on('disconnected',()=>setTimeout(()=>{if(!mate.destroyed)mate.reconnect()},2000));
  mate.on('error',e=>{if(e.type=='unavailable-id'){id=rid();mate.destroy();open()}else if(!conns.size)$('qs').textContent='連線服務暫時連不上，請檢查網路後再試'})};open()}
 $('link').onclick=()=>{$('qr').hidden=false;if(!mate){$('qs').textContent='正在準備連線';host()}else qstat()};$('qx').onclick=()=>$('qr').hidden=true;
+// 點旁邊或按 Esc 也能關
+$('qr').onclick=e=>{if(e.target===$('qr'))$('qr').hidden=true};addEventListener('keydown',e=>{if(e.key=='Escape')$('qr').hidden=true});
 // 控制台模式把按鈕搬到新位置，離開時放回原位
 const MOVE=[['cues','lcue'],[$('cn').previousElementSibling,'ledit'],['cn','ledit'],[$('cf').previousElementSibling,'ledit'],['cf','ledit'],['rm','ledit'],['prev','keys'],['go','keys'],['bo','keys'],['undo',$('frz').parentNode]].map(([e,t])=>{e=e.id==null?$(e):e;const h=document.createComment('');e.before(h);return[e,t.id==null?$(t):t,h]});
 const ctl=v=>{$('app').classList.toggle('ctl',v);for(const[e,t,h]of MOVE)v?t.append(e):h.after(e);$('tabs').firstChild.hidden=!v;$('cs').hidden=!v;$('only').textContent=v?'3D 畫面':'回控制台';if(v)tabTo(planOn?'gear':'live');else if(tab=='live')tabTo('light');cueUI();sizeK=''};
