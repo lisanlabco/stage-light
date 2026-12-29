@@ -347,7 +347,7 @@ function pose(o,ro,n){const j=o.userData.j,A=ro=='still'?0:D.stage.mo/70,b=beat,
  if(R2.geometry!==j.fa&&!sit||ro=='sing')R2.geometry=ro=='sing'?j.fm:j.fa}
 /* 精緻模型（GLB）：載入前或載入失敗時，沿用上面的簡單人偶和 KIT 的鼓 */
 const MD={},CAST={drum:'cap',sing:'hoodie',gtr:'flannel',bass:'tee'},TINT=[[1,1,1],[3.2,.9,.55],[.5,1.1,.9],[1.7,1.5,1.1]];
-async function loadBand(){try{const{GLTFLoader}=await import('./gltf-loader.min.js'),L=new GLTFLoader();
+async function loadBand(){try{const{GLTFLoader}=await import('./gltf-loader.min.js'),L=new GLTFLoader();L.register(p=>{p.textureLoader=new T.TextureLoader(p.options.manager);return{name:'img'}});
  await Promise.allSettled(['hoodie','flannel','tee','cap','drums'].map(async k=>{const s=(await L.loadAsync(`./models/${k}.glb`)).scene,o={parts:[]};
   s.traverse(m=>{if(!m.isMesh)return;const mp=m.material.map,c=m.material.color;if(mp)mp.anisotropy=4;o.parts.push([m.geometry,k=='drums'?litMat(.55,0,30,0,mp):m.material.name,mp,c]);if(m.isSkinnedMesh){o.bones=m.skeleton.bones;o.inv=m.skeleton.boneInverses}});MD[k]=o}))}catch{}
  if(Object.keys(MD).length&&!drag&&!pd)items();else if(Object.keys(MD).length)addEventListener('pointerup',()=>setTimeout(items),{once:true})}
