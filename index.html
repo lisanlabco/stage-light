@@ -56,13 +56,15 @@ p{margin:0 0 8px;color:var(--dim);font-size:14px}
 </style><div id="qr" hidden><p id="qs"></p><div id="qc"></div><p>用手機相機掃描，手機就變成控制台。有這個連結的人都能控制，請不要公開。</p><button id="qx">關閉</button></div>
 <style>
 #ak{position:fixed;inset:0;z-index:9;overflow:auto;background:#000b;display:grid;place-content:safe center;padding:16px}
-#ak>div{background:var(--pan);border-radius:14px;padding:18px;width:min(400px,calc(100vw - 32px))}#ak h2{margin:0 0 6px;font-size:18px}#ak .f{grid-template-columns:6em 1fr;margin-bottom:8px}
-#ak .row{margin-top:14px}#ak .row button{flex:1;min-height:48px}#akgo{background:var(--hot);color:#1a0906;font-weight:700}#aks{margin-top:10px}#akgo:disabled{opacity:.6}
+#ak>div{background:var(--pan);border-radius:14px;padding:18px;width:min(400px,calc(100vw - 32px))}#ak h2{margin:0 0 6px;font-size:18px}#ak .f{grid-template-columns:6em 1fr;margin-bottom:8px}@media(orientation:landscape) and (max-height:520px){#ak{padding:8px}#ak>div{width:min(620px,calc(100vw - 32px));padding:12px 16px}#ak p{margin-bottom:4px;font-size:13px}#ak h2+p{display:none}#ak .fs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}#ak .fs .f{grid-template-columns:1fr;gap:2px;margin:0}#aksrc{margin-bottom:6px!important}#ak .row{margin-top:8px}}
+#ak .row{margin-top:14px}#ak .row button{flex:1;min-height:48px}#akgo{background:var(--hot);color:#1a0906;font-weight:700}#aks{margin-top:10px}#akgo:disabled{opacity:.6}#akl{height:8px;border-radius:4px;background:var(--ctl);overflow:hidden;margin-top:12px}#akl i{display:block;height:100%;width:100%;background:var(--hot);transform-origin:0 50%;transform:scaleX(0)}#hear[aria-pressed=true]{background:var(--hot);color:#1a0906}
 </style><div id="ak" role="dialog" aria-modal="true" aria-labelledby="akt" hidden><div><h2 id="akt">自動編 cue</h2><p>聽完整首歌，照節拍、段落和強弱排出燈光和換燈時間。</p>
-<div class="f"><label for="akp">色系</label><select id="akp"><option value="">照歌的感覺選</option></select></div>
+<div class="row g" style="--n:2;margin-bottom:10px" id="aksrc"><button data-v="mic">用麥克風聽</button><button data-v="file">用音樂檔</button></div>
+<p id="akh"></p>
+<div class="fs"><div class="f"><label for="akp">色系</label><select id="akp"><option value="">照歌的感覺選</option></select></div>
 <div class="f"><label for="akm">換燈多寡</label><select id="akm"><option value="0">少，只在換段落時</option><option value="1" selected>適中，加上爆點</option><option value="2">多，段落中也常變</option></select></div>
-<div class="f"><label for="akr">速度</label><select id="akr"><option value="1">自動判斷</option><option value="2">抓太慢，快一倍</option><option value="0.5">抓太快，慢一半</option></select></div>
-<p id="aks" role="status"></p><div class="row"><button id="akx">取消</button><button id="akgo">開始編</button></div></div></div>
+<div class="f"><label for="akr">速度</label><select id="akr"><option value="1">自動判斷</option><option value="2">抓太慢，快一倍</option><option value="0.5">抓太快，慢一半</option></select></div></div>
+<div id="akl" hidden><i></i></div><p id="aks" role="status"></p><div class="row"><button id="akx">取消</button><button id="akgo">開始編</button></div><div class="row" style="margin-top:8px"><button id="akre" hidden>用剛才聽到的重編，不用重聽</button></div></div></div>
 <div id="msg" role="status"></div></main>
 <style>
 #side{background:var(--pan);display:flex;flex-direction:column;border-left:1px solid var(--line)}
@@ -151,7 +153,7 @@ p{margin:0 0 8px;color:var(--dim);font-size:14px}
 <div id="cues"></div>
 <div class="bar" id="b1"><button id="prev">上一個</button><button id="go">GO</button><button id="rec">記錄新 cue</button><button id="upd">更新這個 cue</button><button id="rm">刪除</button><button id="undo">復原</button>
 <label for="cn">名稱</label><input type="text" id="cn" maxlength="20" style="width:9em"><label for="cf">漸變秒數</label><input type="number" id="cf" min="0" max="30" step="0.1" style="width:5em"><span id="ctw" hidden><label for="ctm">第幾秒換</label> <input type="number" id="ctm" min="0" step="0.1" style="width:6em"></span></div>
-<div class="bar" id="b2"><label for="bpm">BPM</label><input type="number" id="bpm" min="40" max="220" style="width:5em"><button id="tap">跟拍點擊</button><button id="kick" aria-pressed="false">節拍聲</button><button id="auto" aria-pressed="false">每8拍換 cue</button><button id="pick">載入音樂</button><button id="mk">自動編 cue</button><input type="file" id="mf" accept="audio/*" hidden><button id="play" hidden>播放</button><button id="arm" aria-pressed="false" hidden>錄製換燈時間</button><div id="tl" hidden><i></i><span></span></div></div>
+<div class="bar" id="b2"><label for="bpm">BPM</label><input type="number" id="bpm" min="40" max="220" style="width:5em"><button id="tap">跟拍點擊</button><button id="kick" aria-pressed="false">節拍聲</button><button id="auto" aria-pressed="false">每8拍換 cue</button><button id="pick">載入音樂</button><button id="mk">自動編 cue</button><input type="file" id="mf" accept="audio/*" hidden><button id="play" hidden>播放</button><button id="hear" aria-pressed="false" hidden>聽到歌就開始</button><button id="arm" aria-pressed="false" hidden>錄製換燈時間</button><div id="tl" hidden><i></i><span></span></div></div>
 <div id="keys"></div>
 </footer></div>
 <script src="./peerjs.min.js"></script><script src="./qrcode.js"></script><script src="./auto-cue.js"></script>
@@ -191,8 +193,8 @@ function norm(d){const e=sample();if(!d||!Array.isArray(d.cues)||!d.cues.length)
  cnt:Object.fromEntries(G.map(([k])=>[k,num(d.cnt?.[k],0,MAX,e.cnt[k])|0])),
  items:(Array.isArray(d.items)?d.items:[]).filter(i=>i&&KIT[i.k]).slice(0,60).map(i=>({k:i.k,x:num(i.x,-13,13,0),z:num(i.z,-8,18,0),r:num(i.r,-180,180,0),n:String(i.n??'').slice(0,14),a:ACT[i.a]?i.a:''})),
  cues:d.cues.slice(0,99).map((c,n)=>({id:String(c.id||n).replace(/\W/g,'')+'',n:String(c.n??'').slice(0,20),fade:num(c.fade,0,30,1),led:nL(c.led),s:nS(c.s),...(c.au?{au:1}:{})}))};
- // bt 每四拍一個時間點，bd 是那首歌的長度；au 是自動編的 cue，手動改過就拿掉
- o.bt=(Array.isArray(d.bt)?d.bt:[]).map(Number).filter((t,i,a)=>Number.isFinite(t)&&t>=0&&(!i||t>a[i-1])).slice(0,2000);o.bd=num(d.bd,0,36000,0);
+ // bt 每四拍一個時間點，bd 是那首歌的長度，vt 表示是用麥克風聽來的、沒有音樂檔；au 是自動編的 cue，手動改過就拿掉
+ o.bt=(Array.isArray(d.bt)?d.bt:[]).map(Number).filter((t,i,a)=>Number.isFinite(t)&&t>=0&&(!i||t>a[i-1])).slice(0,2000);o.bd=num(d.bd,0,36000,0);o.vt=num(d.vt,0,1,0)|0;
  o.tc=(Array.isArray(d.tc)?d.tc:[]).map(e=>({t:num(e.t,0,36000,0),id:String(e.id)})).filter(e=>o.cues.some(c=>c.id===e.id)).sort((a,b)=>a.t-b.t);
  o.live=d.live?nS(d.live):clone(o.cues[0].s);o.led=nL(d.led||o.cues[0].led);o.cur=o.cues.some(c=>c.id===d.cur)?d.cur:o.cues[0].id;return o}
 
@@ -566,7 +568,7 @@ const cueN=i=>`${i+1} ${D.cues[i].n||'未命名'}`;
 const mmss=t=>`${Math.floor(t/60)}:${String(Math.floor(t%60)).padStart(2,'0')}`,cueT=id=>{const e=D.tc.find(e=>e.id===id);return e?mmss(e.t)+'　':''};
 // 這個 cue 的換燈時間；同一個 cue 用好幾次時，改離播放位置最近的那次
 const tcOf=()=>{const n=mu?.currentTime||0;return D.tc.filter(e=>e.id===D.cur).sort((a,b)=>Math.abs(a.t-n)-Math.abs(b.t-n))[0]};
-function cueUI(){$('cues').innerHTML=D.cues.map((c,i)=>`<button data-i="${i}" aria-pressed="${c.id===D.cur}"><span>${i+1}　${esc(c.n)||'未命名'}</span><small>${cueT(c.id)}${c.fade?c.fade+'秒漸變':'直接切'}</small><i>${cueC(c).map(k=>`<b style="background:${esc(k)}"></b>`).join('')}</i></button>`).join('');const c=D.cues[idx()];$('cn').value=c.n;$('cf').value=c.fade;const te=tcOf();$('ctw').hidden=!te;if(te)$('ctm').value=+te.t.toFixed(2);$('rm').disabled=D.cues.length<2;$('go').dataset.n='下一個 '+cueN((idx()+1)%D.cues.length);$('upd').dataset.n=cueN(idx());const b=$('cues').children[idx()],q=$('cues');if(b.offsetLeft-q.offsetLeft<q.scrollLeft||b.offsetLeft-q.offsetLeft+b.offsetWidth>q.scrollLeft+q.clientWidth)q.scrollLeft=b.offsetLeft-q.offsetLeft-60;if(tab=='live')b.scrollIntoView({block:'nearest'});marks()}
+function cueUI(){$('cues').innerHTML=D.cues.map((c,i)=>`<button data-i="${i}" aria-pressed="${c.id===D.cur}"><span>${i+1}　${esc(c.n)||'未命名'}</span><small>${cueT(c.id)}${c.fade?c.fade+'秒漸變':'直接切'}</small><i>${cueC(c).map(k=>`<b style="background:${esc(k)}"></b>`).join('')}</i></button>`).join('');const c=D.cues[idx()];ensureV();$('cn').value=c.n;$('cf').value=c.fade;const te=tcOf();$('ctw').hidden=!te;if(te)$('ctm').value=+te.t.toFixed(2);$('rm').disabled=D.cues.length<2;$('go').dataset.n='下一個 '+cueN((idx()+1)%D.cues.length);$('upd').dataset.n=cueN(idx());const b=$('cues').children[idx()],q=$('cues');if(b.offsetLeft-q.offsetLeft<q.scrollLeft||b.offsetLeft-q.offsetLeft+b.offsetWidth>q.scrollLeft+q.clientWidth)q.scrollLeft=b.offsetLeft-q.offsetLeft-60;if(tab=='live')b.scrollIntoView({block:'nearest'});marks()}
 function goTo(i,auto){if(ht)commit();if(!rx)flush();const w=D.cues[idx()];if(!auto&&w&&(JSON.stringify(D.live)!==JSON.stringify(w.s)||JSON.stringify(D.led)!==JSON.stringify(w.led))){hist.push(last);$('undo').disabled=false;if(!rx)say('剛才的調整沒存進 cue，按復原可以找回')}const c=D.cues[(i+D.cues.length)%D.cues.length];from=FX.map(f=>({...f.out}));ledFrom={...D.led};D.live=clone(c.s);D.led={...c.led};D.cur=c.id;fadeT=0;fadeL=c.fade;
  if(!auto&&armed&&mu&&!mu.paused){D.tc=D.tc.filter(e=>Math.abs(e.t-mu.currentTime)>.15);D.tc.push({t:mu.currentTime,id:c.id});D.tc.sort((a,b)=>a.t-b.t)}still();if(!rx)tx({go:c.id,bk:black});cueUI();lightUI();ledUI()}
 $('cues').onclick=e=>{const b=e.target.closest('button');if(b)goTo(+b.dataset.i)};
@@ -587,31 +589,60 @@ const tapB=()=>{const n=performance.now();if(n-taps.at(-1)>2000)taps=[];taps.pus
  beat=Math.round(beat);tx({beat})};
 $('tap').onpointerdown=e=>{e.preventDefault();tapB()};$('tap').onclick=e=>{if(!e.detail)tapB()};
 let auto=0,autoAt=0;$('auto').onclick=()=>{auto=!auto;autoAt=Math.floor(beat)+8;press($('auto'),auto)};
-let ac,an,fq=new Uint8Array(256),kick=0;function equal(){const e=ledU.eq.value,p=(1-fr(beat))**3;if(mu&&!mu.paused&&an)an.getByteFrequencyData(fq);for(let i=0;i<32;i++){const v=mu&&!mu.paused?fq[Math.floor(1.5*i+i*i*.09)]/255*.95:(.16+.34*Math.abs(Math.sin(i*.9+Math.floor(beat*2)*1.7))+.42*p)*(1-i/40);e[i]+=(v-e[i])*.35}}
+let ac,an,fq=new Uint8Array(256),kick=0;function equal(){const e=ledU.eq.value,p=(1-fr(beat))**3;if(mu&&!mu.paused&&!mu.virt&&an)an.getByteFrequencyData(fq);for(let i=0;i<32;i++){const v=mu&&!mu.paused&&!mu.virt?fq[Math.floor(1.5*i+i*i*.09)]/255*.95:(.16+.34*Math.abs(Math.sin(i*.9+Math.floor(beat*2)*1.7))+.42*p)*(1-i/40);e[i]+=(v-e[i])*.35}}
 $('kick').onclick=()=>{ac??=new AudioContext();ac.resume();kick=!kick;press($('kick'),kick)};
 function thump(half){const t=ac.currentTime,g=ac.createGain(),o=ac.createOscillator();o.connect(g).connect(ac.destination);if(half){o.type='square';o.frequency.value=7200;g.gain.setValueAtTime(.025,t);g.gain.exponentialRampToValueAtTime(.0001,t+.05);o.start(t);o.stop(t+.06)}else{o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(42,t+.12);g.gain.setValueAtTime(.7,t);g.gain.exponentialRampToValueAtTime(.001,t+.28);o.start(t);o.stop(t+.3)}}
 let mu,armed=false,tcAt=-1,murl;$('pick').onclick=()=>$('mf').click();
-$('mf').onchange=e=>{const f=e.target.files[0];if(!f)return;mfile=f;song=null;mu?.pause();if(murl)URL.revokeObjectURL(murl);murl=URL.createObjectURL(f);mu=new Audio(murl);ac??=new AudioContext();an??=Object.assign(ac.createAnalyser(),{fftSize:512,smoothingTimeConstant:.75});const so=ac.createMediaElementSource(mu);so.connect(an);an.connect(ac.destination);tcAt=-1;mu.onloadedmetadata=()=>{if(mkOn){mkOn=0;mkOpen()}for(const i of['play','arm','tl'])$(i).hidden=false;tx({mu:1,armed});marks();say(D.bt.length&&Math.abs(D.bd-mu.duration)>1?'這首和上次編的不一樣，可以再按「自動編 cue」':D.tc.length?'音樂已載入，會照錄好的時間換燈':'音樂已載入，按播放')};mu.onerror=()=>say('這個音樂檔讀不出來');mu.onplay=mu.onpause=()=>{$('play').textContent=mu.paused?'播放':'暫停';tx({mu:mu.paused?1:2})};mu.onseeked=()=>tcAt=-1};
-$('play').onclick=()=>{if(remote)return tx({play:1});ac.resume();if(mu.paused){tcAt=-1;mu.play().catch(()=>say('無法播放'))}else mu.pause()};
+$('mf').onchange=e=>{const f=e.target.files[0];if(!f){mkOn=0;return}e.target.value='';mfile=f;song=null;mu?.pause();$('hear').hidden=true;if(murl)URL.revokeObjectURL(murl);murl=URL.createObjectURL(f);mu=new Audio(murl);ac??=new AudioContext();an??=Object.assign(ac.createAnalyser(),{fftSize:512,smoothingTimeConstant:.75});const so=ac.createMediaElementSource(mu);so.connect(an);an.connect(ac.destination);tcAt=-1;mu.onloadedmetadata=()=>{if(mkOn){mkOn=0;$('akgo').onclick()}for(const i of['play','arm','tl'])$(i).hidden=false;tx({mu:1,armed});marks();say(D.bt.length&&Math.abs(D.bd-mu.duration)>1?'這首和上次編的不一樣，可以再按「自動編 cue」':D.tc.length?'音樂已載入，會照錄好的時間換燈':'音樂已載入，按播放')};mu.onerror=()=>{mkOn=0;say('這個音樂檔讀不出來')};mu.onplay=mu.onpause=()=>{$('play').textContent=mu.paused?'播放':'暫停';tx({mu:mu.paused?1:2})};mu.onseeked=()=>tcAt=-1};
+$('play').onclick=()=>{if(remote)return tx({play:1});ac?.resume();if(hearing)hearOff();if(mu.paused){tcAt=-1;mu.play().catch(()=>say('無法播放'))}else mu.pause()};
 $('arm').onclick=()=>{if(remote)return tx({arm:1});armed=!armed;tx({armed});press($('arm'),armed);say(armed?'邊聽邊按 GO，換燈時間會記下來':'錄製結束，重播就會自動換燈')};
 $('tl').onclick=e=>{const r=$('tl').getBoundingClientRect();if(mu?.duration)mu.currentTime=(e.clientX-r.left)/r.width*mu.duration};
 /* ---------- 自動編 cue ---------- */
-let mfile,song,mkOn=0,mkRun=0;for(const[k,v]of Object.entries(AUTO_PAL))$('akp').add(new Option(v[0],k));
-$('mk').onclick=()=>{if(mu?.duration)return mkOpen();mkOn=1;$('mf').click()};$('mf').addEventListener('cancel',()=>mkOn=0);
-const mkOpen=()=>{const n=D.cues.filter(c=>!c.au).length,m=D.cues.length-n;$('aks').textContent=`你寫的${n}個 cue 會留著，新的接在後面。`+(m?`上次自動編、沒改過的${m}個會換成新的。`:'')+(D.tc.length?`現有的${D.tc.length}個換燈時間會換掉，按復原可以找回。`:'');$('ak').hidden=false;$('akgo').focus()},mkClose=()=>{$('ak').hidden=true;mkRun++;$('akgo').disabled=false};
-$('akx').onclick=mkClose;$('ak').onclick=e=>{if(e.target===$('ak'))mkClose()};// 面板開著時，空白鍵不會誤觸 GO
-addEventListener('keydown',e=>{if($('ak').hidden)return;e.stopImmediatePropagation();if(e.key=='Escape')mkClose()},true);
-async function listen(f){if(mu.duration>900)throw'long';const O=self.OfflineAudioContext||self.webkitOfflineAudioContext;let oc;try{oc=new O(1,1,22050)}catch{oc=new O(1,1,44100)}
- const b=await oc.decodeAudioData(await f.arrayBuffer()),x=b.getChannelData(0).slice(),sr=b.sampleRate;if(b.numberOfChannels>1){const y=b.getChannelData(1);for(let i=0;i<x.length;i++)x[i]=(x[i]+y[i])/2}
- return new Promise(ok=>{let w;const here=()=>{w?.terminate();setTimeout(()=>ok(analyzeSong(x,sr)),50)};try{w=new Worker('./auto-cue.js');w.onmessage=e=>{w.terminate();ok(e.data)};w.onerror=here;w.postMessage({x,sr})}catch{here()}})}
-$('akgo').onclick=async()=>{const run=++mkRun,f=mfile;$('akgo').disabled=true;$('aks').textContent='正在聽這首歌，大約幾秒…';
- try{const a=song||await listen(f);if(run!==mkRun||f!==mfile)return;if(!a)throw'none';song=a;arrange(retime(a,+$('akr').value))}catch(e){if(run===mkRun){$('aks').textContent=e=='long'?'這個檔案超過15分鐘，請剪成一首歌再試。':e=='none'?'聽不出這個檔案的節拍，換一首有明顯節奏、至少20秒的歌試試。':'這個音樂檔讀不出來，換 MP3 或 WAV 試試。';$('akgo').disabled=false}}};
-function arrange(a){if(ht)commit();const keep=D.cues.filter(c=>!c.au),room=99-keep.length;if(room<4){$('aks').textContent='cue 快滿了（最多99個），先刪掉幾個再編。';$('akgo').disabled=false;return}
+let mfile,song,mkOn=0,mkRun=0,src='mic',ear=null,hearing=0;for(const[k,v]of Object.entries(AUTO_PAL))$('akp').add(new Option(v[0],k));
+// 沒有音樂檔時的碼表：歌在別的地方播，這裡只計時。用法和 <audio> 一樣，其他程式不用改
+function makeV(d){let at=0,t0=0;const now=()=>performance.now()/1000;return{virt:1,duration:d,paused:true,get currentTime(){return this.paused?at:Math.min(d,at+now()-t0)},set currentTime(v){at=clamp(v,0,d);t0=now();tcAt=-1},
+ play(){if(at>=d-.05)at=0;t0=now();this.paused=false;this.up();return Promise.resolve()},pause(){if(this.paused)return;at=this.currentTime;this.paused=true;this.up()},up(){$('play').textContent=this.paused?'播放':'暫停';tx({mu:this.paused?1:2})}}}
+function ensureV(){if(remote)return;const v=D.vt&&D.bd&&D.tc.length;if(v&&(!mu||mu.virt&&mu.duration!==D.bd)){mu?.pause();mu=makeV(D.bd);tcAt=-1}else if(!v&&mu?.virt){mu.pause();mu=null;tx({mu:0})}else return;for(const i of['play','arm','tl'])$(i).hidden=!mu;$('hear').hidden=!mu;if(mu)tx({mu:1})}
+// 麥克風：只算頻段、和聲、音量，聲音不錄、不存、不送出去
+async function mic(onx){if(!navigator.mediaDevices?.getUserMedia)throw'nomic';const c=new(self.AudioContext||self.webkitAudioContext)();c.resume();let st;
+ try{st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})}catch(e){c.close();throw e?.name=='NotFoundError'?'nomic':'deny'}
+ const m={off(){m.off=()=>{};m.dead=1;st.getTracks().forEach(t=>t.stop());c.close()}},e=makeEar(c.sampleRate,true),so=c.createMediaStreamSource(st),z=c.createGain();z.gain.value=0;z.connect(c.destination);let nd;const got=x=>{if(!m.dead)onx(e,e.push(x),m)};
+ try{await c.audioWorklet.addModule('./auto-cue.js');nd=new AudioWorkletNode(c,'ear');nd.port.onmessage=v=>got(v.data)}catch{nd=c.createScriptProcessor(2048,1,1);nd.onaudioprocess=v=>got(v.inputBuffer.getChannelData(0).slice())}
+ so.connect(nd);nd.connect(z);st.getTracks()[0].onended=()=>{if(!m.dead){m.off();m.lost?.()}};return m}
+const micErr=e=>e=='deny'?'麥克風沒有打開。請在瀏覽器的網站設定允許麥克風，再試一次。':'這台裝置或這個瀏覽器不能用麥克風，請改用音樂檔。';
+$('mk').onclick=()=>{if(mu?.duration&&!mu.virt)src='file';mkOpen()};$('mf').addEventListener('cancel',()=>mkOn=0);
+const mkNote=()=>{const n=D.cues.filter(c=>!c.au).length,m=D.cues.length-n;return`你寫的${n}個 cue 會留著，新的接在後面。`+(m?`上次自動編、沒改過的${m}個會換成新的。`:'')+(D.tc.length?`現有的${D.tc.length}個換燈時間會換掉，按復原可以找回。`:'')};
+const srcUI=()=>{for(const b of $('aksrc').children)press(b,b.dataset.v==src);const m=src=='mic';$('akh').textContent=m?'在電腦或另一支手機用 YouTube、Spotify 從頭播歌，這裡聽完一遍就排好。先安靜一秒再播，不要戴耳機，廣告先跳過。只分析、不錄音。':mfile?`用「${mfile.name}」。檔案只在這台裝置上讀取，不會上傳。`:'選一首手機或電腦裡的歌。檔案只在這台裝置上讀取，不會上傳。';$('akgo').textContent=m?(song?.mic?'重新聽一次':'開始聽'):mfile?'開始編':'選音樂檔';$('akre').hidden=!(m&&song?.mic)};
+$('aksrc').onclick=e=>{const v=e.target.dataset.v;if(!v||ear)return;src=v;srcUI();$('aks').textContent=mkNote()};
+const mkOpen=()=>{hearOff();srcUI();$('aks').textContent=mkNote();$('ak').hidden=false;$('akgo').focus()},mkEnd=()=>{ear?.off();ear=null;$('akl').hidden=true;$('akgo').disabled=false;for(const b of $('aksrc').children)b.disabled=false;srcUI()},mkClose=()=>{mkRun++;mkOn=0;mkEnd();$('ak').hidden=true};
+// 面板開著時，空白鍵不會誤觸 GO
+$('akx').onclick=mkClose;addEventListener('keydown',e=>{if($('ak').hidden)return;e.stopImmediatePropagation();if(e.key=='Escape')mkClose()},true);
+const think=(m,here)=>new Promise(ok=>{let w;const h=()=>{w?.terminate();setTimeout(()=>ok(here()),50)};try{w=new Worker('./auto-cue.js');w.onmessage=e=>{w.terminate();ok(e.data)};w.onerror=h;w.postMessage(m)}catch{h()}});
+async function readSong(f){if(mu.duration>900)throw'long';const O=self.OfflineAudioContext||self.webkitOfflineAudioContext;let oc;try{oc=new O(1,1,22050)}catch{oc=new O(1,1,44100)}
+ const b=await oc.decodeAudioData(await f.arrayBuffer()),x=b.getChannelData(0).slice(),sr=b.sampleRate;if(b.numberOfChannels>1){const y=b.getChannelData(1);for(let i=0;i<x.length;i++)x[i]=(x[i]+y[i])/2}return think({x,sr},()=>analyzeSong(x,sr))}
+const mkBad=t=>{mkEnd();$('aks').textContent=t};
+$('akre').onclick=()=>{if(song?.mic)arrange(retime(song,+$('akr').value))};
+$('akgo').onclick=async()=>{if(src=='mic')return ear?.done?ear.done():hearSong();if(!mfile||!mu?.duration||mu.virt){mkOn=1;return $('mf').click()}
+ srcUI();const run=++mkRun,f=mfile;$('akgo').disabled=true;$('aks').textContent='正在聽這首歌，大約幾秒…';
+ try{const a=song&&!song.mic?song:await readSong(f);if(run!==mkRun||f!==mfile)return;if(!a)throw'none';song=a;arrange(retime(a,+$('akr').value))}catch(e){if(run===mkRun)mkBad(e=='long'?'這個檔案超過15分鐘，請剪成一首歌再試。':e=='none'?'聽不出這個檔案的節拍，換一首有明顯節奏、至少20秒的歌試試。':'這個音樂檔讀不出來，換 MP3 或 WAV 試試。')}};
+async function hearSong(){const run=++mkRun,go=$('akgo');if(mu&&!mu.paused)mu.pause();go.disabled=true;$('aks').textContent='請允許使用麥克風…';for(const b of $('aksrc').children)b.disabled=true;$('akre').hidden=true;let m,t0=performance.now(),sec=-1;awake();
+ const done=async cut=>{const d=m.e.get(cut);m.off();m.done=null;$('akl').hidden=true;go.disabled=true;$('aks').textContent='聽完了，正在排 cue…';const a=await think(d,()=>analyzeEar(d));if(run!==mkRun)return;if(!a)return mkBad('聽到的歌太短或太小聲，聽不出節拍。把音量開大、靠近喇叭，從頭再聽一次。');a.mic=1;song=a;arrange(retime(a,+$('akr').value))};
+ try{m=await mic((e,hit,me)=>{if(run!==mkRun)return me.off();me.e=e;if(!e.on&&!me.done){me.done=()=>{e.start();live()};go.disabled=false;go.textContent='歌已經在播了'}const live=()=>{me.done=()=>done(0);go.disabled=false;go.textContent='歌播完了'};$('akl').firstChild.style.transform=`scaleX(${clamp(e.level/45,0,1)})`;
+   if(!e.on){const w=performance.now()-t0;$('aks').textContent=!e.ready()?'先安靜一下，正在量現場的聲音…':w>12000?'還沒聽到歌。請從頭播放，音量開大一點、靠近麥克風。':'可以了，現在從頭播歌。';return}
+   if(hit)live();const s=Math.floor(e.sec);if(s!==sec){sec=s;$('aks').textContent=`正在聽 ${mmss(s)}，歌播完會自動排。螢幕請保持亮著。`}
+   if(e.sec>900)done(0);else if(e.sec>45&&e.quiet>5)done(e.quiet)})}catch(e){if(run===mkRun)mkBad(micErr(e));return}
+ if(run!==mkRun)return m.off();ear=m;m.lost=()=>mkBad('麥克風被中斷了。關掉其他正在用麥克風的程式，再聽一次。');$('akl').hidden=false}
+// 之後放同一首歌：聽到第一聲就從頭開始跑，然後關掉麥克風
+const hearOff=()=>{if(hearing?.off)hearing.off();hearing=0;press($('hear'),0)};
+$('hear').onclick=async()=>{if(hearing)return hearOff();const k=hearing={};press($('hear'),1);mu.pause();mu.currentTime=0;tcAt=-1;goTo(D.cues.findIndex(c=>c.id===D.tc[0]?.id),1);let rd=0;say('先安靜一下…');
+ try{const m=await mic((e,hit,me)=>{if(hearing!==k)return me.off();if(!rd&&e.ready()){rd=1;say('可以了，現在從頭播歌')}if(hit){me.off();hearing=0;press($('hear'),0);if(!mu?.virt)return;mu.currentTime=e.sec+.05;mu.play();say('開始')}});if(hearing!==k)return m.off();k.off=()=>m.off();m.lost=hearOff}catch(e){if(hearing===k){hearOff();say(e=='deny'?'麥克風沒有打開，請在歌開始時按「播放」':'不能用麥克風，請在歌開始時按「播放」')}}};
+function arrange(a){if(ht)commit();const keep=D.cues.filter(c=>!c.au),room=99-keep.length;if(room<4)return mkBad('cue 快滿了（最多99個），先刪掉幾個再編。');
  const own=D.led.m==5&&ledU.has.value,p=planSong(a,{pal:$('akp').value,many:+$('akm').value,max:room}),nw=p.cues.map(c=>({...cue(c.n,c.fade,own?{...c.led,m:5}:c.led,c.rows),au:1}));
- mu.pause();mu.currentTime=0;if(auto)$('auto').onclick();if(armed)$('arm').onclick();
- D.cues=[...keep,...nw];D.tc=nw.map((c,i)=>({t:p.cues[i].t,id:c.id}));D.bpm=clamp(+a.bpm.toFixed(1),40,220);D.bt=a.beats.filter((_,i)=>i>=a.ph%4&&(i-a.ph)%4==0).map(t=>+t.toFixed(3));D.bd=+mu.duration.toFixed(2);
+ if(auto)$('auto').onclick();if(armed)$('arm').onclick();
+ D.cues=[...keep,...nw];D.tc=nw.map((c,i)=>({t:p.cues[i].t,id:c.id}));D.bpm=clamp(+a.bpm.toFixed(1),40,220);D.bt=a.beats.filter((_,i)=>i>=a.ph%4&&(i-a.ph)%4==0).map(t=>+t.toFixed(3));
+ D.vt=a.mic?1:0;D.bd=+(a.mic?a.dur:mu.duration).toFixed(2);if(a.mic&&mu&&!mu.virt){mu.pause();mu=null;mfile=null}else if(mu){mu.pause();mu.currentTime=0}
  // 直接換到第一個新 cue，整件事算一步，按一次復原就回到編之前
- from=FX.map(f=>({...f.out}));ledFrom={...D.led};D.cur=nw[0].id;D.live=clone(nw[0].s);D.led={...nw[0].led};fadeT=0;fadeL=1;tcAt=-1;$('bpm').value=D.bpm;cueUI();lightUI();ledUI();commit();mkClose();say(`編好${nw.length}個 cue，按播放來看`)}
+ from=FX.map(f=>({...f.out}));ledFrom={...D.led};D.cur=nw[0].id;D.live=clone(nw[0].s);D.led={...nw[0].led};fadeT=0;fadeL=1;tcAt=-1;$('bpm').value=D.bpm;cueUI();lightUI();ledUI();commit();mkClose();$(a.mic?'hear':'play').scrollIntoView({block:'nearest',inline:'center'});say(a.mic?`編好${nw.length}個 cue，按「聽到歌就開始」再播一次歌`:`編好${nw.length}個 cue，按播放來看`)}
 // 播放時節拍跟著歌走，不用另外對拍
 function follow(dt){const b=D.bt,t=mu.currentTime,n=b.length-1;let i=0,j=n;while(j-i>1){const m=i+j>>1;b[m]<=t?i=m:j=m}const e=4*(i+(t-b[i])/(b[j]-b[i]))-beat;if(Math.abs(e)>.12){beat+=e;if(auto&&Math.abs(e)>2)autoAt=Math.floor(beat)+8}else beat+=e*Math.min(1,dt*6)}
 function marks(){if(mu?.duration)$('tl').children[1].innerHTML=D.tc.map(e=>`<b style="left:${e.t/mu.duration*100}%"></b>`).join('')}
@@ -730,7 +761,7 @@ $('qr').onclick=e=>{if(e.target===$('qr'))$('qr').hidden=true};addEventListener(
 const MOVE=[['cues','lcue'],[$('cn').previousElementSibling,'ledit'],['cn','ledit'],[$('cf').previousElementSibling,'ledit'],['cf','ledit'],['rm','ledit'],['prev','keys'],['go','keys'],['bo','keys'],['undo',$('frz').parentNode]].map(([e,t])=>{e=e.id==null?$(e):e;const h=document.createComment('');e.before(h);return[e,t.id==null?$(t):t,h]});
 const ctl=v=>{$('app').classList.toggle('ctl',v);for(const[e,t,h]of MOVE)v?t.append(e):h.after(e);$('tabs').firstChild.hidden=!v;$('cs').hidden=!v;$('only').textContent=v?'3D 畫面':'回控制台';if(v)tabTo(planOn?'gear':'live');else if(tab=='live')tabTo('light');cueUI();sizeK=''};
 let wl;const awake=()=>{if(!document.hidden&&(!wl||wl.released))navigator.wakeLock?.request('screen').then(l=>wl=l,()=>{})};
-function join(id){remote=true;auto=0;for(const i of['link','full','pick','mk','kick','auto'])$(i).hidden=true;$('only').hidden=false;$('only').onclick=()=>ctl(!$('app').classList.contains('ctl'));ctl(true);
+function join(id){remote=true;auto=0;for(const i of['link','full','pick','mk','hear','kick','auto'])$(i).hidden=true;$('only').hidden=false;$('only').onclick=()=>ctl(!$('app').classList.contains('ctl'));ctl(true);
  let c,at=-1e5;awake();addEventListener('pointerup',awake);document.addEventListener('visibilitychange',awake);const st=(s,ok)=>{say(s);$('cs').textContent=ok?'已連線':'重連中';$('cs').classList.toggle('ok',!!ok)},go=()=>{if(c?.open)return;const n=performance.now();if(n-at<12000)return;at=n;if(!mate||mate.destroyed){mate=new Peer(PO);mate.on('open',dial);mate.on('error',e=>{if(e.type=='peer-unavailable')st('電腦那邊還沒按「連手機」')})}else if(mate.disconnected)mate.reconnect();else dial()};
  const dial=()=>{c?.close();c=mate.connect(id,{reliable:true});const me=c;me.on('open',()=>{conns.clear();conns.add(me);st('已連上電腦',1)});me.on('data',m=>take(m,me));const bye=()=>{if(conns.delete(me))st('連線中斷，正在重連')};me.on('close',bye);me.on('iceStateChanged',s=>{if(s=='failed'||s=='disconnected'){bye();me.close();at=-1e5}})};
  go();setInterval(go,1500);document.addEventListener('visibilitychange',()=>{if(!document.hidden){at=-1e5;go()}})}
@@ -741,7 +772,7 @@ let pt=0,slow=0,nf=0;
 function frame(t){const raw=(t-pt)/1000;pt=t;const dt=Math.min(.1,Math.max(0,raw));size();
  if(raw<.2){slow+=raw;if(++nf==60){if(ql<0&&slow/60>.03){if(dpr>1)dpr=1;else if(q){q=0}else dpr=Math.max(.7,dpr-.15)}slow=nf=0}}
  if(!frozen){const b0=beat;beat+=dt*D.bpm/60;if(mu&&!mu.paused&&D.bt.length>1&&Math.abs(D.bd-mu.duration)<1)follow(dt);clock+=dt;U.time.value+=dt;if(kick){const a=Math.floor(b0*2),b=Math.floor(beat*2);if(b>a)thump(b%2)}if(auto&&beat>=autoAt){autoAt=Math.floor(beat)+8;goTo(idx()+1,1)}}
- if(mu?.duration){$('tl').children[0].style.width=mu.currentTime/mu.duration*100+'%';if(!mu.paused&&!armed&&D.tc.length){const i=D.tc.findLastIndex(e=>e.t<=mu.currentTime);if(i>=0&&i!==tcAt){tcAt=i;goTo(D.cues.findIndex(c=>c.id===D.tc[i].id),1)}}}
+ if(mu?.virt&&!mu.paused&&mu.currentTime>=mu.duration)mu.pause();if(mu?.duration){$('tl').children[0].style.width=mu.currentTime/mu.duration*100+'%';if(!mu.paused&&!armed&&D.tc.length){const i=D.tc.findLastIndex(e=>e.t<=mu.currentTime);if(i>=0&&i!==tcAt){tcAt=i;goTo(D.cues.findIndex(c=>c.id===D.tc[i].id),1)}}}
  camera(dt);lights(dt);if(!frozen||shD)acts();const m=itemM[selItem];box.visible=!!m&&tab=='gear'&&!showing;if(box.visible)box.setFromObject(m);draw()}
 function start(d){let o;try{o=norm(d?.cues?d:JSON.parse(localStorage.getItem(KEY)))}catch{}const fresh=!o;D=o||norm(sample());if(fresh){const c=D.cues[3];D.live=clone(c.s);D.led={...c.led};D.cur=c.id}
  press($('frz'),frozen);sel=new Set(IDS.filter(i=>i.startsWith('back')));tabTo('light');refresh();size();camTo('觀眾席',1);still();$('load').remove();loadBand();ren.setAnimationLoop(frame);const m=/^#r=(sl[a-z0-9]{12})$/.exec(location.hash);if(m&&self.Peer)join(m[1]);addEventListener('hashchange',()=>{if(location.hash.startsWith('#r='))location.reload()})}

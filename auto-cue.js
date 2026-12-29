@@ -1,20 +1,35 @@
 /* 聽一首歌，排出整套 cue。
    analyzeSong 找節拍、段落、強弱；planSong 把段落變成燈光畫面。
    同一個檔案在網頁裡當函式庫，在 Worker 裡負責計算，不會卡住 3D 畫面。 */
-function analyzeSong(x,sr){
- if(sr>30000){const y=new Float32Array(x.length>>1);for(let i=0;i<y.length;i++)y[i]=(x[2*i]+x[2*i+1])/2;x=y;sr/=2}
- const N=1024,H=256,fps=sr/H,n=Math.floor((x.length-N)/H)+1,NB=26,dur=x.length/sr;
- if(n<fps*8)return null;
+const EN=1024,EH=256,EB=26;
+/* 耳朵：一小段一小段收聲音，只留下頻段、和聲、音量的數字，聲音用完就丟。
+   等麥克風時，聽到比現場安靜時大聲很多才開始算，那一刻就是歌的第0秒 */
+function makeEar(sr,wait){const N=EN,H=EH,NB=EB,half=sr>30000;if(half)sr/=2;
  // 頻譜：每次把兩格塞進同一個複數 FFT，省一半時間
  const win=Float32Array.from({length:N},(_,i)=>.5-.5*Math.cos(2*Math.PI*i/N)),cs=new Float32Array(N/2),sn=new Float32Array(N/2),rev=new Uint16Array(N);
  for(let i=0;i<N/2;i++){cs[i]=Math.cos(2*Math.PI*i/N);sn[i]=-Math.sin(2*Math.PI*i/N)}for(let i=0;i<N;i++)rev[i]=rev[i>>1]>>1|(i&1?N/2:0);
  const re=new Float32Array(N),im=new Float32Array(N),bin=new Int8Array(N/2).fill(-1),pc=new Int8Array(N/2).fill(-1);
  for(let k=2;k<N/2;k++){const f=k*sr/N;if(f<10500)bin[k]=Math.min(NB-1,Math.floor(NB*Math.log(f/40)/Math.log(10500/40)));if(f>250&&f<4000)pc[k]=((Math.round(12*Math.log2(f/440))%12)+12)%12}
- const E=new Float32Array(n*NB),CH=new Float32Array(n*12),rms=new Float32Array(n);
+ let cap=8192,E=new Float32Array(cap*NB),CH=new Float32Array(cap*12),rms=new Float32Array(cap),n=0,odd=null;
+ const grow=()=>{const g=(a,k)=>{const b=new Float32Array(cap*2*k);b.set(a);return b};E=g(E,NB);CH=g(CH,12);rms=g(rms,1);cap*=2};
  const put=(t,k,p)=>{if(bin[k]>=0)E[t*NB+bin[k]]+=p;if(pc[k]>=0)CH[t*12+pc[k]]+=Math.sqrt(p);rms[t]+=p};
- for(let t=0;t<n;t+=2){const a=t*H,b=a+H,two=t+1<n;for(let i=0;i<N;i++){const j=rev[i];re[j]=x[a+i]*win[i];im[j]=two?x[b+i]*win[i]:0}
+ const buf=new Float32Array(N+H),fps=sr/H;let fill=0,on=!wait,lv=[],secs=[],floor=-200,hits=0,quiet=0,level=-200;
+ function pair(){for(let i=0;i<N;i++){const j=rev[i];re[j]=buf[i]*win[i];im[j]=buf[i+H]*win[i]}
   for(let s=2;s<=N;s*=2){const h=s/2,q=N/s;for(let i=0;i<N;i+=s)for(let j=0;j<h;j++){const u=i+j,v=u+h,c=cs[j*q],d=sn[j*q],r=re[v]*c-im[v]*d,m=re[v]*d+im[v]*c;re[v]=re[u]-r;im[v]=im[u]-m;re[u]+=r;im[u]+=m}}
-  for(let k=2;k<N/2;k++){const j=N-k,ar=re[k]+re[j],ai=im[k]-im[j],br=im[k]+im[j],bi=re[j]-re[k];put(t,k,ar*ar+ai*ai);if(two)put(t+1,k,br*br+bi*bi)}}
+  if(n+2>cap)grow();const t=n;for(let k=2;k<N/2;k++){const j=N-k,ar=re[k]+re[j],ai=im[k]-im[j],br=im[k]+im[j],bi=re[j]-re[k];put(t,k,ar*ar+ai*ai);put(t+1,k,br*br+bi*bi)}n+=2;
+  if(!wait)return;level=10*Math.log10((rms[t]+rms[t+1])/2+1e-12);
+  if(on){quiet=level<floor+6?quiet+2:0;return}
+  // 還沒開始：量現場底噪（最近8秒裡最安靜的半秒），一直保留最後幾格，才不會切掉第一下
+  lv.push(level);if(lv.length>=fps/4){secs.push(lv.reduce((a,v)=>a+v)/lv.length);lv=[];if(secs.length>16)secs.shift();if(secs.length>1)floor=Math.max(-90,Math.min(...secs.slice(0,-1)))}
+  hits=floor>-200&&level>floor+12?hits+1:Math.max(0,hits-2);const keep=hits>=12?24:0;
+  if(keep){on=true}else if(n<64)return;const k=keep||32,a=n-k;E.copyWithin(0,a*NB,n*NB);CH.copyWithin(0,a*12,n*12);rms.copyWithin(0,a,n);E.fill(0,k*NB,n*NB);CH.fill(0,k*12,n*12);rms.fill(0,k,n);n=k}
+ return{push(x){let i=0;const o=on;if(half&&odd!=null&&x.length){feed((odd+x[0])/2);odd=null;i=1}if(half){for(;i+1<x.length;i+=2)feed((x[i]+x[i+1])/2);if(i<x.length)odd=x[i]}else for(;i<x.length;i++)feed(x[i]);return on&&!o},
+  get on(){return on},get sec(){return on?n/fps:0},get quiet(){return quiet/fps},get level(){return level-floor},ready:()=>floor>-200,start(){on=true;if(floor==-200)floor=-90},
+  get:cut=>{const m=Math.max(0,n-Math.round((cut||0)*fps));return{E:E.slice(0,m*NB),CH:CH.slice(0,m*12),rms:rms.slice(0,m),n:m,sr}}};
+ function feed(v){buf[fill++]=v;if(fill==N+H){pair();buf.copyWithin(0,2*H);fill=N-H}}}
+function analyzeSong(x,sr){const e=makeEar(sr);e.push(x);return analyzeEar(e.get())}
+function analyzeEar({E,CH,rms,n,sr}){
+ const N=EN,H=EH,NB=EB,fps=sr/H,dur=((n-1)*H+N)/sr;if(n<fps*8)return null;
  let tot=0;for(const v of E)tot+=v;if(!(tot>1e-6*n))return null;const g=2000/(tot/E.length);for(let i=0;i<E.length;i++)E[i]=Math.log1p(E[i]*g);
  // 起音強度
  const flux=new Float32Array(n),low=new Float32Array(n);for(let t=2;t<n;t++){let s=0,l=0;for(let b=0;b<NB;b++){const d=E[t*NB+b]-E[(t-2)*NB+b];if(d>0){s+=d;if(b<8)l+=d}}flux[t]=s;low[t]=l}
@@ -68,7 +83,9 @@ function analyzeSong(x,sr){
 
 /* 色系：[主色,對比色,深色,暖色] */
 const AUTO_PAL={neon:['霓虹青粉',['#38d6ff','#ff4fa8','#7a3cff','#ffb45c']],warm:['暖橘紅',['#ff9a2e','#ff3b2f','#8a1f3d','#ffd08a']],cool:['冷藍紫',['#3f7dff','#38d6ff','#5a2be0','#cfe4ff']],rock:['紅白搖滾',['#ff2a20','#ffffff','#7a0f18','#ffb765']],pastel:['日系粉彩',['#ff9ccb','#8fdcff','#b79cff','#ffe3a8']]};
-function planSong(a,o){const G=a.seg.slice();let L=G.length;const out=[],T=i=>a.beats[Math.max(0,Math.min(a.beats.length-1,i))],fast=a.bpm>145?.5:1,slow=a.bpm<85?1:.5,many=o.many;
+function planSong(a,o){const G=a.seg.slice();// 開頭、結尾連續的安靜段落併成一段
+ const glue=i=>G.splice(i,2,{...G[i],j:G[i+1].j,n:G[i].n+G[i+1].n,gap:G[i+1].gap});while(G.length>3&&G[0].r<.3&&G[1].r<.3)glue(0);while(G.length>3&&G.at(-1).r<.3&&G.at(-2).r<.3)glue(G.length-2);
+ let L=G.length;const out=[],T=i=>a.beats[Math.max(0,Math.min(a.beats.length-1,i))],fast=a.bpm>145?.5:1,slow=a.bpm<85?1:.5,many=o.many;
  let pal=AUTO_PAL[o.pal];if(!pal){const loud=G.reduce((s,g)=>s+(g.r>.7?g.n:0),0)/G.reduce((s,g)=>s+g.n,0);pal=AUTO_PAL[a.bpm<88?'cool':a.bpm>150?'rock':loud>.55?'neon':a.bpm<108?'pastel':'neon']}
  // 段落命名
  const kind=G.map((g,i)=>g.r>.74?'chorus':i==0?'intro':i==L-1?'outro':g.r<.3?'low':'verse');if(kind[0]=='chorus'&&L>2&&G[0].n<=8)kind[0]='intro';
@@ -99,5 +116,7 @@ function planSong(a,o){const G=a.seg.slice();let L=G.length;const out=[],T=i=>a.
 /* 速度抓成一半或兩倍時用；段落位置跟著換算 */
 function retime(a,k){if(k==1)return a;const b=a.beats,n=[];if(k==2)b.forEach((t,i)=>{n.push(t);if(i<b.length-1)n.push((t+b[i+1])/2)});else for(let i=a.ph%2;i<b.length;i+=2)n.push(b[i]);
  const m=i=>k==2?i*2:Math.round((i-a.ph%2)/2);return{...a,beats:n,bpm:a.bpm*k,ph:Math.max(0,m(a.ph)),seg:a.seg.map(s=>({...s,i:m(s.i),j:m(s.j),n:s.n*k,gap:k==2?s.gap*2:Math.ceil(s.gap/2)}))}}
-if(typeof document=='undefined'&&typeof postMessage=='function'&&typeof importScripts=='function')onmessage=e=>postMessage(analyzeSong(e.data.x,e.data.sr));
-if(typeof module!='undefined')module.exports={analyzeSong,planSong,retime,AUTO_PAL};
+if(typeof document=='undefined'&&typeof postMessage=='function'&&typeof importScripts=='function')onmessage=e=>postMessage(e.data.x?analyzeSong(e.data.x,e.data.sr):analyzeEar(e.data));
+/* 麥克風的聲音在音訊執行緒收，只往外送，不存 */
+if(typeof registerProcessor=='function')registerProcessor('ear',class extends AudioWorkletProcessor{constructor(){super();this.b=new Float32Array(2048);this.i=0}process(q){const c=q[0]?.[0];if(c){this.b.set(c,this.i);this.i+=c.length;if(this.i>=2048){this.port.postMessage(this.b);this.b=new Float32Array(2048);this.i=0}}return true}});
+if(typeof module!='undefined')module.exports={makeEar,analyzeEar,analyzeSong,planSong,retime,AUTO_PAL};
