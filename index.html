@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>舞台寫燈模擬器</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="description" content="A 3D stage lighting simulator in Traditional Chinese. You pick rows of moving lights on a concert stage, set colour, angle, zoom and movement effects, record them as cues and play them back with GO, on the beat or along with a loaded song. Stage size, presets, side screens, LED tubes, blinders, audience lights and a runway can be changed. A numbered 2D stage plot stays in sync with the 3D stage and exports as an A4 image or PDF. Dark concert look with visible beams. Also called lighting previsualization, previz, DMX-style light show programmer or stage planner.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap">
+<style>
+:root{--bg:#141416;--pan:#1f1f22;--ctl:#2e2e33;--line:#3b3b41;--ink:#f3f0ec;--dim:#aeaab0;--hot:#ff6a55}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;color-scheme:dark;background:var(--bg);color:var(--ink);font:15px/1.5 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;overflow:hidden}
+button,input,select,textarea{font:inherit;color:inherit}
+button{min-height:40px;padding:6px 12px;border:0;border-radius:6px;background:var(--ctl);cursor:pointer;white-space:nowrap}
+button:hover{background:#3a3a41}
+button[aria-pressed=true]{background:var(--ink);color:#141416}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:2px solid var(--hot);outline-offset:2px}
+input[type=text],input[type=number],select,textarea{background:var(--ctl);border:0;border-radius:6px;padding:6px 10px;min-height:40px;font-size:16px;width:100%}
+input[type=range]{width:100%;height:28px;margin:0;accent-color:var(--hot)}
+h2{font-size:15px;margin:20px 0 8px}
+p{margin:0 0 8px;color:var(--dim);font-size:14px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#app{height:100%;display:grid;grid-template:minmax(0,1fr) auto/minmax(0,1fr) 348px}
+.row{display:flex;flex-wrap:wrap;gap:6px}
+</style></head><body>
+<div id="app">
+<style>
+#view{position:relative;overflow:hidden;background:#060607}
+#c{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+#view h1{position:absolute;left:16px;top:12px;margin:0;font-size:17px;font-weight:700;pointer-events:none;text-shadow:0 1px 6px #000}
+#tools{position:absolute;left:12px;right:12px;bottom:10px;display:flex;flex-wrap:wrap;gap:6px;justify-content:space-between;pointer-events:none}
+#tools>div{display:flex;gap:4px;flex-wrap:wrap;pointer-events:auto}
+#tools button{background:#26262bdd}#tools button[aria-pressed=true]{background:var(--hot);color:#1a0906}
+#msg{z-index:3;position:absolute;left:50%;top:14px;transform:translateX(-50%);background:var(--ink);color:#141416;padding:6px 14px;border-radius:6px;opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap}
+#msg.on{opacity:1}
+#view.split #c{width:42%}
+#plan{position:absolute;inset:0 0 0 42%;background:#fff;color:#17181c;display:flex;flex-direction:column;padding:10px 12px 62px}
+#plan .row{align-items:center}#plan input{flex:1 1 9em;width:auto;background:#eeeef1;color:#17181c}#plan .row button{background:#e4e4e9;color:#17181c}
+#sheet{flex:1;min-height:0;touch-action:none;margin-top:8px}#sheet svg{width:100%;height:100%;display:block}#sheet [data-i]{cursor:grab}
+@media(max-width:860px){#view.split #c{width:100%}#plan{left:0;padding-bottom:58px}#view.split #cams{display:none}}
+#load{position:absolute;inset:0;display:grid;place-content:center;color:var(--dim);text-align:center;padding:20px}
+</style>
+<main id="view"><canvas id="c" aria-label="3D 舞台"></canvas><h1>舞台寫燈模擬器</h1><div id="load">正在載入 3D 舞台…</div>
+<div id="plan" hidden><div class="row"><input type="text" id="ti" maxlength="30" placeholder="活動名稱" aria-label="活動名稱"><button id="dp" hidden>下載圖片</button><button id="df" hidden>下載 PDF</button></div><div id="sheet"></div></div>
+<div id="tools"><div id="cams"></div><div><button id="pb" aria-pressed="false">站位圖</button><button id="aim" aria-pressed="false">瞄準</button><button id="frz" aria-pressed="false">停格</button><button id="bo" aria-pressed="false">全暗</button></div></div>
+<div id="msg" role="status"></div></main>
+<style>
+#side{background:var(--pan);display:flex;flex-direction:column;border-left:1px solid var(--line)}
+#tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:10px 12px;border-bottom:1px solid var(--line)}
+#tabs button{padding:6px 0}
+#panes{overflow-y:auto;flex:1;padding:12px 16px 20px}
+.sl{display:grid;grid-template-columns:5em 1fr 3.4em;gap:8px;align-items:center;min-height:36px}
+.sl output{text-align:right;font-variant-numeric:tabular-nums;color:var(--dim)}
+.sw{display:grid;grid-template-columns:repeat(9,1fr);gap:5px;margin:6px 0}
+.sw button,.sw input{min-height:32px;height:32px;padding:0;width:100%;border:0;border-radius:5px}
+.f{display:grid;grid-template-columns:5em 1fr;gap:8px;align-items:center;margin-bottom:6px}
+.step{display:grid;grid-template-columns:1fr 44px 2em 44px;align-items:center;gap:6px;margin-bottom:6px;text-align:center}.step span:first-child{text-align:left}
+</style>
+<aside id="side"><div id="tabs"></div><div id="panes">
+<section data-p="light">
+<p id="selinfo"></p><div class="row" id="groups"></div>
+<div id="lc"><h2>亮度與顏色</h2><div id="s1"></div><div class="sw" id="sw"></div>
+<h2 id="dirh">方向</h2><div class="row" id="looks" style="margin-bottom:6px"></div><div id="s2"></div>
+<h2>動態效果</h2><div id="fxs"></div><div id="s3"></div>
+<div class="row"><button id="mi" aria-pressed="false">左右鏡像</button><button id="cx" aria-pressed="false">彩虹變色</button><button id="nofx">清掉效果</button></div>
+<p style="margin-top:10px">頻閃可能誘發光敏感癲癇，給別人看之前先提醒。</p></div>
+</section>
+<section data-p="stage" hidden><h2 style="margin-top:0">選一座舞台</h2><div class="row" id="pre"></div><h2>疊加配備，可複選</h2><div class="row" id="ov"></div><h2>尺寸</h2><div class="f"><label for="shape">形狀</label><select id="shape"><option value="rect">長方形</option><option value="arc">弧形前緣</option></select></div><div id="s4"></div>
+<h2>每排燈數</h2><div id="cnt"></div><h2>空間</h2><div id="s5"></div>
+<h2>畫質</h2><div class="f"><label for="ql">等級</label><select id="ql"><option value="-1">自動</option><option value="0">順暢</option><option value="1">標準</option><option value="2">精緻</option></select></div><h2>存檔</h2><p>寫的內容會自動暫存在這個瀏覽器。寫好後請存成檔案，換電腦或換網址都能再打開。</p><div class="row" style="margin-bottom:6px"><button id="sf" hidden>存成檔案</button><button id="of">開啟檔案</button><input type="file" id="ofi" accept=".json,application/json" hidden></div><div class="row"><button id="exp">複製設定碼</button><button id="imp">貼上設定碼</button><button id="reset">回到範例</button></div>
+<div id="impbox" hidden style="margin-top:8px"><textarea id="code" rows="4" aria-label="設定碼"></textarea><button id="impgo" style="margin-top:6px">載入</button></div></section>
+<section data-p="gear" hidden><p>點一下加到台上，在舞台上直接拖著擺。</p><div class="row" id="add"></div><div id="it" hidden><h2 id="itn"></h2><div class="f"><label for="nm">名稱</label><input type="text" id="nm" maxlength="14"></div><div id="s6"></div><div class="row"><button id="dup">複製一個</button><button id="del">移除</button></div></div></section>
+<section data-p="led" hidden><div class="f"><label for="lm">畫面</label><select id="lm"><option value="0">關閉</option><option value="1">流動漸層</option><option value="2">掃描線</option><option value="3">擴散圓環</option><option value="4">節拍方格</option><option value="6">音樂等化器</option><option value="5">我的素材</option></select></div>
+<div class="f"><label for="la">主色</label><input type="color" id="la" style="width:100%;height:40px;border:0;background:none"></div><div class="f"><label for="lb">副色</label><input type="color" id="lb" style="width:100%;height:40px;border:0;background:none"></div><div id="s7"></div>
+<h2>放自己的 VJ 素材</h2><p>圖片或影片都可以，影片會循環靜音播放。素材只留在這次開啟，重新整理後要再選一次。</p><input type="file" id="lf" accept="image/*,video/*" aria-label="選擇素材"></section>
+</div></aside>
+<style>
+#deck{grid-column:1/-1;background:var(--pan);border-top:1px solid var(--line);padding:10px 14px;display:grid;gap:8px}
+#cues{display:flex;gap:6px;overflow-x:auto;padding:3px}
+#cues button{flex:none;min-width:104px;text-align:left;display:grid;line-height:1.3;padding:7px 12px}
+#cues small{font-size:13px;opacity:.75}
+.bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.bar label{font-size:14px;color:var(--dim)}
+#go{background:var(--hot);color:#1a0906;font-weight:700;font-size:18px;padding:6px 28px}
+#tl{position:relative;height:30px;background:var(--ctl);border-radius:6px;overflow:hidden;cursor:pointer;flex:1 1 200px}
+#tl i{position:absolute;inset:0 auto 0 0;background:#55555e}#tl b{position:absolute;top:0;bottom:0;width:2px;background:var(--hot)}
+@media(max-width:860px){#app{grid-template:minmax(0,44fr) minmax(0,40fr) auto/minmax(0,1fr)}#side{border-left:0;border-top:1px solid var(--line)}#deck{padding:8px 10px;gap:6px}}
+@media(max-width:600px){#view h1{font-size:15px}#tools button{padding:4px 8px;font-size:14px}.bar{flex-wrap:nowrap;overflow-x:auto;padding:3px}.bar>*{flex:none}#tl{width:220px}}
+</style>
+<footer id="deck">
+<div id="cues"></div>
+<div class="bar"><button id="prev">上一個</button><button id="go">GO</button><button id="rec">記錄新 cue</button><button id="upd">更新這個 cue</button><button id="rm">刪除</button><button id="undo">復原</button>
+<label for="cn">名稱</label><input type="text" id="cn" maxlength="20" style="width:9em"><label for="cf">漸變秒數</label><input type="number" id="cf" min="0" max="30" step="0.1" style="width:5em"></div>
+<div class="bar"><label for="bpm">BPM</label><input type="number" id="bpm" min="40" max="220" style="width:5em"><button id="tap">跟拍點擊</button><button id="kick" aria-pressed="false">節拍聲</button><button id="auto" aria-pressed="false">每8拍換 cue</button><button id="pick">載入音樂</button><input type="file" id="mf" accept="audio/*" hidden><button id="play" hidden>播放</button><button id="arm" aria-pressed="false" hidden>錄製換燈時間</button><div id="tl" hidden><i></i><span></span></div></div>
+</footer></div>
+<script type="module">
+let T;
+const $=i=>document.getElementById(i),clamp=(v,a,b)=>Math.min(b,Math.max(a,v)),clone=o=>JSON.parse(JSON.stringify(o));
+let mt;const say=s=>{$('msg').textContent=s;$('msg').classList.add('on');clearTimeout(mt);mt=setTimeout(()=>$('msg').classList.remove('on'),2200)};
+try{T=await import('./three.module.min.js')}catch(e){$('load').textContent='3D 元件載入失敗，請檢查網路後重新整理。';throw e}
+
+/* ---------- 資料 ---------- */
+const MAX=8,G=[['back','後排光束'],['mid','中排染色'],['front','前排面光'],['floor','地排光束'],['aud','觀眾燈'],['bld','Blinder'],['bar','LED 燈條']];
+const IDS=G.flatMap(([g])=>[...Array(MAX)].map((_,i)=>g+i));
+// i 亮度 c 顏色 p 左右 t 前後 z 光束角 f 展開 st 頻閃 dm 明暗效果 mv 移動效果 sz 幅度 rt 速度 ph 錯開 mi 鏡像 cx 彩虹
+const DEF={i:0,c:'#ffffff',p:0,t:0,z:5,f:0,st:0,dm:0,mv:0,sz:25,rt:1,ph:0,mi:0,cx:0,gb:0};
+const BASE={back:{z:3,t:30,f:28},mid:{z:16,t:-8,f:0},front:{z:15,t:-38,c:'#ffd9b0'},floor:{z:3,t:18,f:32},aud:{z:2.5,t:14,f:62,c:'#ffc98a'},bld:{z:30,t:62,f:10,c:'#ffb765'},bar:{c:'#ff4fa8'}};
+const look=o=>Object.fromEntries(G.flatMap(([g])=>[...Array(MAX)].map((_,i)=>[g+i,{...DEF,...BASE[g],...o[g]}])));
+const L=(m,a,b,v=80)=>({m,a,b,v});
+const cue=(n,fade,led,o)=>({id:Math.random().toString(36).slice(2,9),n,fade,led,s:look(o)});
+const band=()=>[['drum',0,-2.6,0,'鼓手'],['person',0,2.4,0,'主唱'],['mic',0,2.95,0,''],['gtr',4,-2.2,-10,''],['guitar',4.6,.9,-15,''],['person',3.6,1,-15,'吉他手'],['bass',-4,-2.2,10,''],['person',-3.6,1,15,'貝斯手'],['combo',-2.5,-1.2,30,''],['keys',-5.6,-.3,40,''],['person',-6,-.8,40,'鍵盤手'],['mon',-1.2,4,0,''],['mon',1.2,4,0,''],['mon',-3.6,3.2,10,''],['mon',3.6,3.2,-10,'']].map(([k,x,z,r,n])=>({k,x,z,r,n}));
+const sample=()=>({v:1,bpm:124,title:'',stage:{shape:'arc',w:16,d:10,h:7.4,lw:64,haze:65,house:14,tw:1,imag:1,aud:1,b:1},cnt:{back:8,mid:6,front:4,floor:6,aud:8,bld:4,bar:8},
+ items:band(),
+ cues:[
+ cue('開場',3,L(1,'#1b3fae','#0a0f2c',35),{back:{i:55,c:'#3f6dff',t:8,f:8},floor:{i:0}}),
+ cue('主歌',2,L(1,'#c2378f','#28104a',55),{back:{i:55,c:'#ff4fa8',t:22,f:20,mv:2,sz:10,rt:.5,ph:.5},bar:{i:45,c:'#7a3cff',dm:2,rt:.5,ph:.5},mid:{i:75,c:'#7a3cff',gb:1,z:12},front:{i:55}}),
+ cue('導歌',1.5,L(2,'#ff7a3c','#5a1030',65),{back:{i:75,c:'#ff8a3c',dm:2,ph:1},mid:{i:55,c:'#e0243f'},front:{i:45},floor:{i:60,c:'#ff4a2a',f:14,t:4},bar:{i:70,c:'#ff7a2e',dm:1,ph:.5}}),
+ cue('副歌',.4,L(6,'#23d3ee','#e0318c',90),{back:{i:100,c:'#38d6ff',mv:3,sz:22,ph:1,rt:1,f:24},mid:{i:80,c:'#e0318c'},front:{i:50},floor:{i:95,c:'#ff4fa0',mv:1,sz:24,mi:1,f:20,t:14},aud:{i:85},bar:{i:90,c:'#38d6ff',dm:1,ph:1}}),
+ cue('爆點',0,L(4,'#ffffff','#ff3b2f',100),{back:{i:100,c:'#ffffff',dm:1,ph:1,rt:2,f:36,t:38},mid:{i:80,c:'#ff2a20',dm:2,rt:2},front:{i:35},floor:{i:100,c:'#ffffff',f:42,t:24,dm:1,ph:1,rt:2},aud:{i:100,c:'#ffffff',dm:2,rt:2},bld:{i:100,dm:2,rt:2},bar:{i:100,c:'#ffffff',dm:1,rt:2}}),
+ cue('結尾',4,L(1,'#d98a3c','#20103a',40),{mid:{i:25,c:'#4b2bd0'},front:{i:70,z:9},floor:{i:45,c:'#ffb066',f:22,t:-6}})],tc:[]});
+const num=(v,a,b,d)=>Number.isFinite(+v)&&v!==null&&v!==''?clamp(+v,a,b):d,hex=(v,d)=>/^#[0-9a-f]{6}$/i.test(v)?v:d;
+const R={i:[0,100],p:[-90,90],t:[-90,90],z:[1.5,30],f:[-70,70],st:[0,10],dm:[0,2],mv:[0,3],sz:[0,70],rt:[.25,4],ph:[0,1],mi:[0,1],cx:[0,1],gb:[0,3]};
+const nS=s=>Object.fromEntries(IDS.map(id=>{const a=s?.[id]||BASE[id.slice(0,-1)],o={c:hex(a.c,'#ffffff')};for(const k in R)o[k]=num(a[k],...R[k],DEF[k]);return[id,o]}));
+const nL=l=>({m:num(l?.m,0,6,1)|0,a:hex(l?.a,'#23d3ee'),b:hex(l?.b,'#e0318c'),v:num(l?.v,0,100,80)});
+function norm(d){const e=sample();if(!d||!Array.isArray(d.cues)||!d.cues.length)return null;const g=d.stage||{};
+ const o={v:1,bpm:num(d.bpm,40,220,124),stage:{shape:g.shape=='arc'?'arc':'rect',w:num(g.w,8,24,14),d:num(g.d,6,14,9),h:num(g.h,5,11,7),lw:num(g.lw,20,95,62),haze:num(g.haze,0,100,65),house:num(g.house,0,100,12),tw:num(g.tw,0,1,1)|0,imag:num(g.imag,0,1,1)|0,aud:num(g.aud,0,1,0)|0,b:num(g.b,0,1,g.shape=='tee'?1:0)|0},title:String(d.title??'').slice(0,30),
+ cnt:Object.fromEntries(G.map(([k])=>[k,num(d.cnt?.[k],0,MAX,e.cnt[k])|0])),
+ items:(Array.isArray(d.items)?d.items:[]).filter(i=>i&&KIT[i.k]).slice(0,60).map(i=>({k:i.k,x:num(i.x,-13,13,0),z:num(i.z,-8,18,0),r:num(i.r,-180,180,0),n:String(i.n??'').slice(0,14)})),
+ cues:d.cues.slice(0,99).map((c,n)=>({id:String(c.id||n).replace(/\W/g,'')+'',n:String(c.n??'').slice(0,20),fade:num(c.fade,0,30,1),led:nL(c.led),s:nS(c.s)}))};
+ o.tc=(Array.isArray(d.tc)?d.tc:[]).map(e=>({t:num(e.t,0,36000,0),id:String(e.id)})).filter(e=>o.cues.some(c=>c.id===e.id)).sort((a,b)=>a.t-b.t);
+ o.live=d.live?nS(d.live):clone(o.cues[0].s);o.led=nL(d.led||o.cues[0].led);o.cur=o.cues.some(c=>c.id===d.cur)?d.cur:o.cues[0].id;return o}
+
+/* ---------- 樂器：[形狀,尺寸,位置,顏色,旋轉] ---------- */
+const B=(w,h,d,x,y,z,c,r)=>['b',[w,h,d],[x,y,z],c,r],C=(r1,r2,h,x,y,z,c,r)=>['c',[r1,r2,h],[x,y,z],c,r],S=(r,x,y,z,c)=>['s',[r],[x,y,z],c];
+const dk='#3a3a40',mt2='#a9a9b2',H=Math.PI/2;
+const cab=(w,h,c)=>[B(w,h,.4,0,h/2,0,'#2b2b2f'),B(w*.88,h*.8,.02,0,h*.46,.21,c),B(w,.26,.36,0,h+.14,0,'#4a4048'),B(w*.8,.06,.01,0,h+.14,.19,'#c9b48a')];
+const gt=c=>[C(.19,.19,.05,0,.42,0,c,[H,0,0]),C(.15,.15,.05,0,.63,0,c,[H,0,0]),B(.15,.2,.02,0,.52,.03,'#f1ede4'),B(.05,.62,.03,0,1.02,.02,'#c49a62'),B(.09,.17,.03,0,1.4,.02,c),B(.03,.5,.03,-.12,.22,-.08,dk,[.3,0,-.4]),B(.03,.5,.03,.12,.22,-.08,dk,[.3,0,.4])];
+const KIT={
+ drum:['爵士鼓',[B(2.6,.3,2.2,0,.15,0,'#36363c'),C(.32,.32,.45,0,.65,.35,'#c23a34',[H,0,0]),C(.29,.29,.02,0,.65,.59,'#eee8dc',[H,0,0]),C(.17,.17,.24,-.24,1.08,.25,'#c23a34',[.3,0,0]),C(.18,.18,.26,.24,1.08,.25,'#c23a34',[.3,0,0]),C(.24,.24,.42,.72,.72,-.1,'#c23a34'),C(.19,.19,.15,-.6,.88,-.1,'#e6e2da'),...[[-.85,1.12,.15],[-.62,1.55,.4],[.8,1.5,.4]].flatMap(([x,y,z])=>[C(.24,.24,.015,x,y,z,'#d9b24c',[.15,0,0]),C(.015,.015,y-.3,x,(y+.3)/2,z,mt2)]),C(.2,.2,.08,0,.82,-.6,dk),B(.44,.6,.26,0,1.2,-.6,'#54505c'),S(.13,0,1.66,-.6,'#c79a7c')]],
+ gtr:['吉他音箱',cab(.76,.76,'#6e6256')],bass:['貝斯音箱',cab(.66,1.2,'#4e5560')],
+ keys:['鍵盤',[B(1.35,.1,.36,0,.95,0,'#44444b'),B(1.25,.02,.16,0,1.01,.07,'#f0ece4'),B(.05,1.15,.05,-.35,.48,0,mt2,[0,0,.6]),B(.05,1.15,.05,.35,.48,0,mt2,[0,0,-.6])]],
+ combo:['Combo 音箱',[B(.56,.5,.3,0,.27,0,'#33333a',[-.2,0,0]),B(.48,.36,.02,0,.25,.16,'#8a7f70',[-.2,0,0]),B(.48,.05,.02,0,.48,.11,'#c9b48a',[-.2,0,0])]],
+ guitar:['電吉他',gt('#d0392f')],bassg:['電貝斯',gt('#5a7fd8')],
+ mic:['麥克風架',[C(.15,.15,.03,0,.015,0,dk),C(.013,.013,1.5,0,.76,0,mt2),C(.012,.012,.3,0,1.52,-.1,mt2,[-1.1,0,0]),S(.045,0,1.6,-.24,'#c8c8d0')]],
+ mon:['地板監聽',[B(.6,.34,.42,0,.17,0,'#3a3a40',[-.35,0,0]),B(.5,.26,.02,0,.24,-.2,'#66666e',[-.35,0,0])]],
+ person:['樂手',[C(.075,.09,.82,-.11,.41,0,'#34343c'),C(.075,.09,.82,.11,.41,0,'#34343c'),C(.2,.15,.62,0,1.12,0,'#6a6472'),S(.125,0,1.62,0,'#c79a7c'),S(.132,0,1.66,-.03,'#2c2422'),C(.05,.05,.52,-.25,1.16,.08,'#c79a7c',[-.4,0,-.12]),C(.05,.05,.52,.25,1.16,.08,'#c79a7c',[-.4,0,.12])]],
+ dj:['DJ 台',[B(2,1,.7,0,.5,0,'#33333a'),B(.5,.08,.42,-.62,1.04,0,'#55555e'),B(.5,.08,.42,.62,1.04,0,'#55555e'),B(.4,.1,.42,0,1.05,0,'#777781'),C(.15,.15,.02,-.62,1.09,.02,mt2),C(.15,.15,.02,.62,1.09,.02,mt2)]],
+ pa:['喇叭',[B(.8,1,.7,0,.5,0,'#2f2f34'),B(.6,1,.5,0,1.5,0,'#38383e'),B(.5,.86,.02,0,1.5,.26,'#62626a'),B(.68,.8,.02,0,.5,.36,'#55555c')]],
+ riser:['小平台',[B(2,.4,1.6,0,.2,0,'#3c3c42')]]};
+function merge(parts){const P=[],N=[],K=[],m=new T.Matrix4(),q=new T.Quaternion(),e=new T.Euler();
+ for(const[k,s,p,c,r]of parts){let g=k=='t'?new T.CylinderGeometry(...s,6,1,true):k=='b'?new T.BoxGeometry(...s):k=='c'?new T.CylinderGeometry(...s,20):new T.SphereGeometry(s[0],18,12);
+  q.setFromEuler(e.set(...(r||[0,0,0])));g=g.toNonIndexed().applyMatrix4(m.compose(new T.Vector3(...p),q,new T.Vector3(1,1,1)));
+  const col=new T.Color(c),n=g.attributes.position.count;for(const v of g.attributes.position.array)P.push(v);for(const v of g.attributes.normal.array)N.push(v);for(let i=0;i<n;i++)K.push(col.r,col.g,col.b)}
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('normal',new T.Float32BufferAttribute(N,3));g.setAttribute('color',new T.Float32BufferAttribute(K,3));return g}
+
+/* ---------- 場景 ---------- */
+const ren=new T.WebGLRenderer({canvas:$('c'),antialias:true,powerPreference:'high-performance'});ren.setClearColor(0x050506);ren.outputColorSpace=T.LinearSRGBColorSpace;
+const QK='stage-light-quality';let ql=-1,q=1,cap=1.25,dpr=1;try{ql=num(localStorage.getItem(QK),-1,2,-1)}catch{}
+const setQ=()=>{if(ql>=0){q=ql;cap=[1,1.25,2][q]}else{q=1;cap=1.25}dpr=Math.min(devicePixelRatio,cap)};setQ();
+const sc=new T.Scene(),cam=new T.PerspectiveCamera(42,1,.1,200),N32=IDS.length,NL=48,TF=1.7,SA=[-125,-90,-50,160].map(a=>a*Math.PI/180);
+const shRT=new T.WebGLRenderTarget(3072,1536);shRT.depthTexture=new T.DepthTexture(3072,1536,T.UnsignedIntType);shRT.depthTexture.compareFunction=T.LessEqualCompare;shRT.depthTexture.minFilter=shRT.depthTexture.magFilter=T.LinearFilter;
+const ledRT=new T.WebGLRenderTarget(256,128,{generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter,depthBuffer:false});
+const U={lp:{value:IDS.map(()=>new T.Vector4())},ld:{value:IDS.map(()=>new T.Vector4(0,-1,0,1))},lc:{value:IDS.map(()=>new T.Vector3())},amb:{value:.1},led:{value:new T.Vector3()},ledz:{value:-5},time:{value:0},haze:{value:.6},sh:{value:shRT.depthTexture},shon:{value:1},sg:{value:SA.map(a=>new T.Vector2(Math.cos(a),Math.sin(a)))},ledt:{value:ledRT.texture},ledb:{value:new T.Vector4()}};
+const litMat=(gloss,grid,ex=36)=>new T.ShaderMaterial({uniforms:U,vertexColors:true,defines:{GL:gloss.toFixed(2),EX:ex.toFixed(1),TF:TF.toFixed(2),GR:grid?1:0},side:T.DoubleSide,
+ vertexShader:`varying vec3 P,N,K;void main(){vec4 w=modelMatrix*vec4(position,1.);P=w.xyz;N=normalize(mat3(modelMatrix)*normal);K=color;gl_Position=projectionMatrix*viewMatrix*w;}`,
+ fragmentShader:`uniform vec4 lp[${NL}];uniform vec4 ld[${NL}];uniform vec3 lc[${NL}];uniform highp sampler2DShadow sh;uniform float shon;uniform vec2 sg[4];uniform sampler2D ledt;uniform vec4 ledb;uniform float amb,ledz;uniform vec3 led;varying vec3 P,N,K;
+ float shd(int i,vec3 p){int g=i/8;vec3 a=p-lp[i].xyz;float c=sg[g].x,s=sg[g].y,y=c*a.y+s*a.z,d=s*a.y-c*a.z;if(d<.35)return 1.;vec2 u=vec2(a.x,y)/d/TF;if(max(abs(u.x),abs(u.y))>.97)return 1.;return texture(sh,vec3((vec2(float(i-g*8),float(g))+.5+.5*u)/vec2(8.,4.),(40./39.7)*(1.-.3/(d-.05))));}
+ void main(){vec3 n=normalize(N),V=normalize(cameraPosition-P);if(dot(n,V)<0.)n=-n;vec3 d=vec3(amb*(.55+.45*n.y)),s=vec3(0.);
+ for(int i=0;i<${NL};i++){if(lc[i].x+lc[i].y+lc[i].z<.002)continue;vec3 l=P-lp[i].xyz;float r=length(l);l/=r;float c=dot(l,ld[i].xyz),o=smoothstep(ld[i].w,mix(ld[i].w,1.,.45),c);if(o<=0.)continue;
+ if(lp[i].w>.5){vec3 D=ld[i].xyz,r1=normalize(cross(D,vec3(0.,.02,1.))),u1=cross(r1,D);float w=ld[i].w;vec2 q=vec2(dot(l,r1),dot(l,u1))/max(c,.01)*w/sqrt(1.-w*w);float R=length(q),A=atan(q.y,q.x),m;
+ if(lp[i].w<1.5)m=max(smoothstep(.07,-.07,abs(R-.5)-.24*abs(cos(3.*A))),smoothstep(.13,.09,R));else if(lp[i].w<2.5)m=smoothstep(.36,.27,length(fract(q*2.2+.5)-.5));else m=smoothstep(.1,.18,abs(fract(q.x*2.2)-.5));o*=mix(.05,1.5,m);}
+ if(shon>.5&&i<32)o*=mix(.06,1.,shd(i,P+n*.05));
+ vec3 e=lc[i]*o*9./(3.+r*r*.12);d+=e*(max(dot(n,-l),0.)*.9+.06);s+=e*pow(max(dot(n,normalize(V-l)),0.),EX)*GL;}
+ float z=max(P.z-ledz,.2);d+=led*(.35+.65*max(-n.z,n.y*.7))*1.6/(1.+z*z*.09);
+ vec3 k=K,rf=vec3(0.);if(GR==1&&n.y>.9){vec2 g=abs(fract(P.xz/2.)-.5);k*=(.86+.28*fract(sin(dot(floor(P.xz/2.),vec2(12.99,78.23)))*43758.5))*(1.-.35*smoothstep(.49,.498,max(g.x,g.y)));
+ vec3 rr=reflect(-V,n);if(rr.z<-.02){float t=(ledz+.12-P.z)/rr.z;vec2 uv=((P+rr*t).xy-ledb.xy)/ledb.zw+.5,b=smoothstep(vec2(-.07),vec2(.07),uv)*smoothstep(vec2(1.07),vec2(.93),uv);if(t>0.)rf=pow(textureLod(ledt,clamp(uv,0.,1.),1.+t*.32).rgb,vec3(2.2))*b.x*b.y*(.07+.8*pow(1.-max(dot(n,V),0.),2.5));}}
+ s+=(led*.5+amb*.25)*pow(1.-max(dot(n,V),0.),3.)*GL;
+ vec3 c=1.-exp(-(k*d+s+rf));gl_FragColor=vec4(pow(c,vec3(.4545)),1.);}`});
+const mDull=litMat(.04),mLit=litMat(.4),mFloor=litMat(.7,1,70),mMetal=litMat(1.5,0,18);
+const beamGeo=(()=>{const g=new T.CylinderGeometry(1,1,1,40,10,true);g.translate(0,-.5,0);return g})();
+const beamMat=()=>new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide,uniforms:{col:{value:new T.Vector3()},tan:{value:.1},gb:{value:0},len:{value:22},time:U.time,haze:U.haze},
+ vertexShader:`uniform float tan,len;varying float h;varying vec2 q;varying vec3 P,N;void main(){q=position.xz;h=-position.y;float r=.09+h*len*tan;vec3 p=vec3(position.x*r,-h*len,position.z*r);vec4 w=modelMatrix*vec4(p,1.);P=w.xyz;N=normalize(mat3(modelMatrix)*normalize(vec3(position.x,tan,position.z)));gl_Position=projectionMatrix*viewMatrix*w;}`,
+ fragmentShader:`uniform vec3 col;uniform float time,haze,tan,len,gb;varying float h;varying vec2 q;varying vec3 P,N;
+ float n3(vec3 p){return sin(p.x*1.1+time*.3+sin(p.y*.9-time*.2))*sin(p.y*1.3+sin(p.z*.8+time*.25))*.5+.5;}
+ void main(){vec3 V=normalize(cameraPosition-P);float e=pow(abs(dot(normalize(N),V)),2.2),l=h*len;float a=e*(1.-h)*exp(-l*.05)*(.62+.5*n3(P*.8))/(1.+l*tan*1.1);
+ if(gb>.5)a*=.45+.8*smoothstep(-.2,.6,cos(atan(q.y,q.x)*6.));a*=haze*smoothstep(-1.,.3,P.y);gl_FragColor=vec4(col*a*.85,1.);}`});
+const glowT=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d'),g=x.createRadialGradient(64,64,0,64,64,64);g.addColorStop(0,'#fff');g.addColorStop(.12,'rgba(255,255,255,.75)');g.addColorStop(.4,'rgba(255,255,255,.12)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,128,128);return new T.CanvasTexture(c)})();
+const ringT=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');x.strokeStyle='#ff6a55';x.lineWidth=6;x.arc(32,32,26,0,7);x.stroke();const t=new T.CanvasTexture(c);return t})();
+const DN=new T.Vector3(0,-1,0),blk='#3a3a42',fin=(w,y)=>[-1,0,1].map(i=>B(w,.018,w*.96,0,y+i*.045,0,'#5a5a64'));
+const HG={beam:merge([C(.12,.15,.2,0,.09,0,blk),C(.15,.135,.2,0,-.1,0,'#484852'),C(.145,.145,.03,0,-.205,0,'#85858f'),...fin(.24,.1),C(.04,.04,.4,0,0,0,'#2c2c32',[0,0,H])]),
+ wash:merge([C(.17,.21,.14,0,.02,0,blk),C(.21,.21,.08,0,-.09,0,'#484852'),C(.215,.215,.025,0,-.14,0,'#85858f'),...fin(.26,.1),C(.04,.04,.46,0,0,0,'#2c2c32',[0,0,H])]),
+ prof:merge([B(.27,.3,.27,0,.16,0,blk),C(.105,.12,.34,0,-.1,0,'#484852'),C(.13,.13,.05,0,-.26,0,'#85858f'),...fin(.29,.18),C(.04,.04,.4,0,.05,0,'#2c2c32',[0,0,H])]),
+ bld:merge([B(.62,.1,.62,0,.02,0,blk),...[[-1,-1],[1,-1],[-1,1],[1,1]].map(([x,z])=>C(.13,.15,.07,x*.155,-.055,z*.155,'#6a6a74')),B(.06,.05,.7,-.34,.03,0,'#5a5a64'),B(.06,.05,.7,.34,.03,0,'#5a5a64')])};
+const disc=l=>{const p=[],q=new T.Vector3();for(const[x,z,r,y]of l)for(let i=0;i<18;i++){const a=i/18*6.2832,b=(i+1)/18*6.2832;p.push(x,y,z,x+Math.cos(a)*r,y,z+Math.sin(a)*r,x+Math.cos(b)*r,y,z+Math.sin(b)*r)}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));return g};
+const LG={beam:disc([[0,0,.125,-.222]]),wash:disc([[0,0,.06,-.155],...[...Array(6)].map((_,i)=>[Math.cos(i*1.0472)*.13,Math.sin(i*1.0472)*.13,.055,-.155])]),prof:disc([[0,0,.1,-.287]]),bld:disc([[-1,-1],[1,-1],[-1,1],[1,1]].map(([x,z])=>[x*.155,z*.155,.125,-.095]))};
+const TY={back:'beam',mid:'wash',front:'prof',floor:'beam',aud:'beam',bld:'bld',bar:'bar'};
+const baseG=merge([B(.36,.1,.28,0,.33,0,blk),B(.2,.02,.02,0,.33,.145,'#7fb8c8'),B(.045,.36,.13,-.225,.12,0,'#484852'),B(.045,.36,.13,.225,.12,0,'#484852'),C(.03,.03,.14,-.1,.44,0,'#8d8d96'),C(.03,.03,.14,.1,.44,0,'#8d8d96')]),bldB=merge([B(.04,.5,.06,-.39,-.12,0,'#5a5a64'),B(.04,.5,.06,.39,-.12,0,'#5a5a64'),B(.8,.04,.06,0,-.37,0,'#5a5a64')]);
+const barG=new T.BoxGeometry(.12,2.4,.1),barB=merge([B(.34,.04,.34,0,-1.33,0,blk),B(.13,2.5,.05,0,-.02,-.075,'#2c2c32'),B(.12,.05,.12,0,-1.24,0,'#85858f'),B(.12,.05,.12,0,1.23,0,'#85858f')]),poolG=new T.PlaneGeometry(1,1).rotateX(-H);
+const barMat=()=>new T.ShaderMaterial({uniforms:{col:{value:new T.Vector3()},m:{value:0},b:{value:0}},vertexShader:'varying float h;void main(){h=position.y/2.4+.5;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+ fragmentShader:'uniform vec3 col;uniform int m;uniform float b;varying float h;void main(){float k=floor(h*18.)/18.,v=1.;if(m==1)v=.05+.95*pow(1.-fract(b-k),3.);else if(m==2)v=.12+.88*(.5+.5*cos(6.2832*b));vec3 c=pow(col*v,vec3(.55));c+=min(min(c.r,c.g),c.b)*.2+v*dot(col,vec3(.12));c*=mix(.35,1.,step(.1,fract(h*18.)));gl_FragColor=vec4(c+.03,1.);}'});
+const FX=IDS.map((id,k)=>{const g=G.findIndex(x=>id.startsWith(x[0])),f={id,k,g:G[g][0],i:+id.slice(-1),pos:new T.Vector3(),dir:new T.Vector3(0,-1,0),out:{d:0,r:0,g:0,b:0,p:0,t:0,z:5}};
+ f.grp=new T.Group();const ty=TY[f.g];
+ if(ty=='bar'){f.tube=new T.Mesh(barG,barMat());f.pool=new T.Mesh(poolG,new T.MeshBasicMaterial({map:glowT,blending:T.AdditiveBlending,depthWrite:false,transparent:true}));f.pool.position.y=-1.34;f.pool.scale.set(3.4,1,3.4);f.pool.renderOrder=2;f.ring=new T.Sprite(new T.SpriteMaterial({map:ringT,depthTest:false,transparent:true}));f.ring.scale.setScalar(.75);f.ring.layers.set(1);f.grp.add(f.tube,new T.Mesh(barB,mLit),f.pool,f.ring);sc.add(f.grp);return f}
+ f.head=new T.Mesh(HG[ty],mLit);f.base=new T.Mesh(ty=='bld'?bldB:baseG,mLit);f.lens=new T.Mesh(LG[ty],new T.MeshBasicMaterial({side:T.DoubleSide}));f.head.add(f.lens);f.beam=new T.Mesh(beamGeo,beamMat());f.beam.frustumCulled=false;f.beam.renderOrder=3;
+ f.glow=new T.Sprite(new T.SpriteMaterial({map:glowT,blending:T.AdditiveBlending,depthWrite:false,transparent:true}));f.glow.renderOrder=4;
+ f.ring=new T.Sprite(new T.SpriteMaterial({map:ringT,depthTest:false,transparent:true}));f.ring.scale.setScalar(.75);f.ring.layers.set(1);
+ f.head.add(f.beam);f.grp.add(f.head,f.base,f.glow,f.ring);sc.add(f.grp);return f});
+const ledU={m:{value:1},a:{value:new T.Color()},b:{value:new T.Color()},v:{value:1},beat:{value:0},asp:{value:2},map:{value:null},eq:{value:new Float32Array(32)},ma:{value:1},has:{value:0}};
+const led=new T.Mesh(new T.PlaneGeometry(1,1),new T.ShaderMaterial({uniforms:ledU,vertexShader:`varying vec2 q;void main(){q=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+ fragmentShader:`uniform int m;uniform vec3 a,b;uniform float v,beat,asp,ma,has;uniform sampler2D map;uniform float eq[32];varying vec2 q;
+ void main(){vec2 p=(q-.5)*vec2(asp,1.);float t=beat*.25,x=0.;vec3 c=vec3(0.);
+ if(m==1){x=.5+.5*sin(p.x*3.+t*2.+2.*sin(p.y*3.-t)+1.5*sin(p.x*1.7-t*1.3));c=mix(b,a,x*x);}
+ else if(m==2){x=pow(1.-abs(fract(p.x*.9+p.y*.35-t)-.5)*2.,5.);float y=step(.5,fract(q.y*14.));c=b*.3+a*x*(.5+.5*y);}
+ else if(m==3){float r=length(p);x=pow(.5+.5*sin((r*2.2-beat*.5)*6.2832),4.);c=mix(b*.22,mix(a,b,smoothstep(.1,1.,r)),x);}
+ else if(m==4){vec2 g=floor(vec2(q.x*8.,q.y*4.));float s=fract(sin(dot(g+floor(beat*2.),vec2(12.99,78.23)))*43758.5);x=step(.62,s)*pow(1.-fract(beat*2.),.6);c=b*.12+mix(a,b,step(.85,s))*x;}
+ else if(m==6){float k=floor(q.x*44.),y=abs(floor(q.y*26.)-12.5)/13.;int i=int(abs(k-21.5));vec2 g=abs(fract(vec2(q.x*44.,q.y*26.))-.5);x=step(y,eq[i])*step(max(g.x,g.y),.38);c=b*.1+mix(a,b,y*y)*x*1.15;}
+ else if(m==5&&has>.5){vec2 u=q-.5;if(ma>asp)u.x*=asp/ma;else u.y*=ma/asp;c=texture2D(map,u+.5).rgb;}
+ vec2 d=abs(fract(q*vec2(110.*asp,110.))-.5);c*=1.12-.5*smoothstep(.3,.5,max(d.x,d.y));gl_FragColor=vec4(pow(c*v,vec3(m==5?1.:.62)),1.);}`}));sc.add(led);
+let shD=1,D,sel=new Set(),selItem=-1,rig=[],itemM=[];
+const drop=a=>{for(const m of a){sc.remove(m);m.geometry.dispose()}a.length=0},put=(a,g,m)=>{const o=new T.Mesh(g,m);sc.add(o);a.push(o);return o};
+function truss(a,b){const v=new T.Vector3().subVectors(b,a),n=Math.max(2,Math.round(v.length()/.55)),l=v.length(),out=[],s=.15;
+ for(const[x,z]of[[-s,-s],[s,-s],[-s,s],[s,s]])out.push(B(.045,l,.045,x,l/2,z,'#8d8d96'));
+ for(let i=0;i<n;i++){const y=(i+.5)*l/n,r=Math.atan2(2*s,l/n)*(i%2?1:-1),h=Math.hypot(2*s,l/n);out.push(B(.025,h,.025,0,y,s,'#77777f',[0,0,r]),B(.025,h,.025,s,y,0,'#77777f',[r,0,0]))}
+ const g=merge(out);g.applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),v.normalize()));g.translate(a.x,a.y,a.z);return g}
+const paint=(g,c)=>{const n=g.attributes.position.count,k=new T.Color(c);g.setAttribute('color',new T.Float32BufferAttribute([...Array(n)].flatMap(()=>[k.r,k.g,k.b]),3));return g};
+const e1=new T.Euler(),q1=new T.Quaternion(),UP=new T.Vector3(0,1,0),V=(a,b,c)=>new T.Vector3(a,b,c);
+const tube=(a,b,r=.035,c='#6c6c75')=>{const v=V().subVectors(b,a),l=v.length();e1.setFromQuaternion(q1.setFromUnitVectors(UP,v.normalize()));return['t',[r,r,l],[(a.x+b.x)/2,(a.y+b.y)/2,(a.z+b.z)/2],c,[e1.x,e1.y,e1.z]]};
+const bulge=x=>D.stage.shape=='arc'?2.2*(1-(2*x/D.stage.w)**2):0;
+const imagT=new T.WebGLRenderTarget(640,360),imagC=new T.PerspectiveCamera(30,16/9,.1,80),imagM=new T.ShaderMaterial({uniforms:{t:{value:imagT.texture}},vertexShader:'varying vec2 q;void main(){q=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'uniform sampler2D t;varying vec2 q;void main(){gl_FragColor=vec4(texture2D(t,q).rgb*1.25+.012,1.);}'});
+const imag=[-1,1].map(i=>{const m=new T.Mesh(new T.PlaneGeometry(5.6,3.15),imagM);m.userData.s=i;sc.add(m);return m});
+function tower(X,z,h,sg){const o=[],x0=X,x1=X+sg*2.6,z0=-z+.2,z1=-z+3.6,t=h+1.5,n=Math.round((t+1.1)/2.1),st=(t+1.1)/n;
+ for(const x of[x0,x1])for(const zz of[z0,z1])o.push(tube(V(x,-1.1,zz),V(x,t,zz),.045));
+ for(let i=1;i<=n;i++){const y=-1.1+i*st;o.push(tube(V(x0,y,z0),V(x1,y,z0)),tube(V(x0,y,z1),V(x1,y,z1)),tube(V(x0,y,z0),V(x0,y,z1)),tube(V(x1,y,z0),V(x1,y,z1)));const f=i%2;o.push(tube(V(f?x0:x1,y-st,z1),V(f?x1:x0,y,z1),.025),tube(V(x1,y-st,f?z0:z1),V(x1,y,f?z1:z0),.025));if(i==2)o.push(B(2.6,.06,3.4,(x0+x1)/2,y,(z0+z1)/2,'#4a4a50'))}
+ const px=(x0+x1)/2;for(let i=0;i<9;i++){const a=i*.045;o.push(B(1.05,.33,.6,px,t-.5-i*.35,z1+.75-i*i*.012,'#34343a',[a,0,0]),B(.9,.24,.02,px,t-.5-i*.35-a*.3,z1+1.06-i*i*.012,'#4c4c54',[a,0,0]))}
+ for(let i=0;i<4;i++)o.push(B(1.15,.7,.9,px+(i%2-.5)*1.2,-.74+(i>>1)*.72,z1+1.5,'#2f2f35'),C(.27,.27,.02,px+(i%2-.5)*1.2,-.74+(i>>1)*.72,z1+1.96,'#4a4a52',[H,0,0]));return o}
+function build(){drop(rig);const{w,d,h,shape,lw,tw,b}=D.stage,x=w/2,z=d/2,s=new T.Shape();
+ s.moveTo(-x,z);s.lineTo(x,z);s.lineTo(x,-z);if(shape=='arc')s.quadraticCurveTo(0,-z-4.4,-x,-z);else s.lineTo(-x,-z);
+ const g=new T.ExtrudeGeometry(s,{depth:1.1,bevelEnabled:false,curveSegments:24});g.rotateX(-H);g.translate(0,-1.1,0);put(rig,paint(g,'#4a4a50'),mFloor);
+ if(b)put(rig,merge([B(2.6,1.09,6.2,0,-.553,z+3,'#4a4a50'),B(5.8,1.09,3.8,0,-.55,z+7.7,'#4a4a50')]),mFloor);
+ const gr=new T.PlaneGeometry(110,110);gr.rotateX(-H);gr.translate(0,-1.1,20);put(rig,paint(gr,'#1b1b1e'),mDull);
+ const bw=new T.PlaneGeometry(110,34);bw.translate(0,10,-z-5);put(rig,paint(bw,'#141417'),mDull);
+ const X=x+.6,zb=-z+.7,zf=z+1.3,y=h;
+ for(const[a,b]of[[V(-X,y,zb),V(X,y,zb)],[V(-X,y,-.4),V(X,y,-.4)],[V(-X,y,zf),V(X,y,zf)],[V(-X,y,zb),V(-X,y,zf)],[V(X,y,zb),V(X,y,zf)],[V(-X,-1.1,zb),V(-X,y,zb)],[V(X,-1.1,zb),V(X,y,zb)],[V(-X,-1.1,zf),V(-X,y,zf)],[V(X,-1.1,zf),V(X,y,zf)]])put(rig,truss(a,b),mMetal);
+ if(tw){const o=[...tower(X+.5,z,h,1),...tower(-X-.5,z,h,-1)],t=h+1.5;for(let i=0;i<4;i++){const zz=-z+.2+i*(d+.6)/3;o.push(tube(V(-X-.5,t,zz),V(X+.5,t,zz),.07,'#55555d'))}for(let i=0;i<7;i++){const xx=-X+i*X/3;o.push(tube(V(xx,-1.1,-z-.3),V(xx,t,-z-.3)))}for(let y=1;y<t;y+=2)o.push(tube(V(-X,y,-z-.3),V(X,y,-z-.3)));put(rig,merge(o),mMetal)}
+ const ix=x+(tw?4.2:1.5)+3;for(const m of imag){m.visible=!!D.stage.imag;const c=m.userData.s*ix;m.position.set(c,3.1,-z+3.2);if(m.visible){put(rig,merge([B(5.8,3.35,.12,c,3.1,-z+3.1,'#222226'),...[-2.8,2.8].flatMap(k=>[tube(V(c+k,-1.1,-z+3),V(c+k,5.6,-z+3),.05),tube(V(c+k,1.3,-z+3),V(c+k,-1.1,-z+1.2),.03)])]),mLit);put(rig,truss(V(c-3,5.6,-z+3),V(c+3,5.6,-z+3)),mMetal)}}
+ const LW=w*lw/100,LH=Math.min(h-1.6,LW*.5);led.scale.set(LW,LH,1);led.position.set(0,.7+LH/2,-z+.12);ledU.asp.value=LW/LH;U.ledz.value=-z;U.ledb.value.set(0,.7+LH/2,LW,LH);
+ put(rig,merge([B(LW+.16,LH+.16,.1,0,.7+LH/2,-z+.05,'#222226'),B(LW,.7,.1,0,.35,-z+.05,'#18181b')]),mLit);
+ const P=[];for(let r=0;r<9;r++)for(let i=0;i<30;i++){const j=Math.sin(r*91.7+i*37.3)*.5,px=(i-14.5)*1.05+j*.6+(r%2)*.4,pz=z+4.4+r*1.15+j*.4;if(b&&(Math.abs(px)<2&&pz<z+6||Math.abs(px)<3.5&&pz>z+5.2&&pz<z+10.4)||!b&&pz<z+bulge(0)+1.4)continue;const u=-1.1+j*.12;P.push(C(.2,.17,.7,px,u+1.15,pz,'#26242c'),S(.125,px,u+1.68,pz,'#2c2830'));if((i*7+r*3)%5==0)P.push(C(.04,.05,.6,px+.2,u+1.75,pz,'#2c2830',[0,0,-.2]))}
+ put(rig,merge(P),mDull);
+ for(const f of FX){const c=D.cnt[f.g];f.on=f.i<c&&(f.g!='aud'||!!D.stage.aud);f.grp.visible=f.on;if(!f.on){sel.delete(f.id);U.lc.value[f.k].set(0,0,0);continue}
+  f.n=c>1?-1+2*f.i/(c-1):0;f.u=f.i/c;const fl=f.up=f.g=='floor'||f.g=='aud';if(f.g=='aud'){if(b){const q=f.i%2?1:-1,p=f.i>>1;f.n=q*(1-p*.07);f.pos.set(q*1.6,-.7,z+1.3+p*1.15+bulge(0)*.5)}else f.pos.set(f.n*(x-.5),-.7,z+bulge(f.n*x)+.6)}else if(f.g=='bld')f.pos.set(f.n*(x-1.4),y+.62,zf);else if(f.g=='bar'){const q=f.i%2?1:-1,p=f.i>>1;f.pos.set(q*(x-.35),1.36,-z+1+p*(d-2)/3)}else f.pos.set(f.n*(x-.7),fl?.42:y-.6,{back:zb,mid:-.4,front:zf,floor:-z+1.5}[f.g]);f.grp.position.copy(f.pos);if(f.base)f.base.rotation.x=fl?Math.PI:0;U.lp.value[f.k].set(f.pos.x,f.pos.y,f.pos.z,0)}
+ U.amb.value=.02+D.stage.house/100*.7;U.haze.value=D.stage.haze/100*1.5;limits();items();shD=1}
+function limits(){const{w,d,b}=D.stage,z=d/2;for(const i of D.items){const c=[],add=(x0,x1,z0,z1)=>{const x=clamp(i.x,x0,x1),q=clamp(i.z,z0,z1);c.push([Math.hypot(x-i.x,q-i.z),x,q])};const X=clamp(i.x,-w/2+.4,w/2-.4);add(-w/2+.4,w/2-.4,-z+.7,z-.3+bulge(X)*.85);if(b){add(-1,1,z-1,z+6);add(-2.6,2.6,z+6.1,z+9.3)}c.sort((a,b)=>a[0]-b[0]);[,i.x,i.z]=c[0]}}
+function resize(k,v){const s=D.stage,o=s[k];if(k=='w'||k=='d')for(const i of D.items){if(i.z>s.d/2+2.3){if(k=='d')i.z+=(v-o)/2}else i[k=='w'?'x':'z']*=v/o}s[k]=v}
+const kitG={};
+const gI=new T.Group();sc.add(gI);function items(){shD=1;for(const m of itemM)gI.remove(m);itemM=D.items.map((it,i)=>{const m=new T.Mesh(kitG[it.k]??=merge(KIT[it.k][1]),mLit);m.position.set(it.x,0,it.z);m.rotation.y=it.r*Math.PI/180;m.userData.i=i;gI.add(m);return m});if(selItem>=D.items.length)selItem=-1;itemUI();planUI()}
+const box=new T.BoxHelper(new T.Mesh(new T.BoxGeometry()));box.material.color.setRGB(1,.415,.333,T.LinearSRGBColorSpace);box.layers.set(1);sc.add(box);
+
+/* ---------- 燈光運算 ---------- */
+let beat=0,clock=0,from=null,fadeT=1,fadeL=1,ledFrom=null,black=false,frozen=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const kc=new T.Color(),TAU=Math.PI*2,fr=x=>x-Math.floor(x);
+function calc(f){const s=D.live[f.id],b=beat*s.rt,ph=f.u*s.ph;let d=s.i/100,p=s.p+s.f*f.n,t=s.t;
+ if(f.g=='bar');else if(s.dm==1)d*=(1-fr(b/2-ph))**2.2;else if(s.dm==2)d*=.12+.88*(.5+.5*Math.cos(TAU*(b/2-ph)));
+ if(s.st>0&&fr(clock*s.st)>.4)d=0;
+ if(s.mv){const a=TAU*(b/8-ph),m=s.mi&&f.n<0?-1:1;if(s.mv!=2)p+=Math.sin(a)*s.sz*m;if(s.mv!=1)t+=(s.mv==2?Math.sin(a):Math.cos(a))*s.sz}
+ kc.set(s.c);if(s.cx)kc.setHSL(fr(b/16+ph),.95,.55);return{d,r:kc.r,g:kc.g,b:kc.b,p,t,z:s.z,gb:s.gb}}
+function aimDir(v,p,t,up){p*=Math.PI/180;t*=Math.PI/180;return v.set(Math.sin(p)*Math.cos(t),(up?1:-1)*Math.cos(p)*Math.cos(t),Math.sin(t))}
+const vv=new T.Vector3(),ca=new T.Color(),cb=new T.Color();
+function lights(dt){if(fadeT<fadeL)fadeT=Math.min(fadeL,fadeT+dt);const k=fadeL?fadeT/fadeL:1,e=k*k*(3-2*k);
+ for(const f of FX){if(!f.on)continue;let o=calc(f);if(from&&k<1){const a=from[f.k];o=Object.fromEntries(Object.keys(o).map(q=>[q,a[q]+(o[q]-a[q])*e]))}f.out=o;
+  const m=black?0:o.d;f.ring.visible=sel.has(f.id)&&tab=='light';
+  if(f.tube){const s=D.live[f.id],u=f.tube.material.uniforms;u.col.value.set(o.r,o.g,o.b).multiplyScalar(m);u.m.value=s.dm;u.b.value=beat*s.rt/2-f.u*s.ph;f.pool.material.color.setRGB(o.r,o.g,o.b,T.LinearSRGBColorSpace).multiplyScalar(m*.3);continue}
+  const gl=x=>Math.pow(Math.max(x*m,0),.5);f.lens.material.color.setRGB(.07+gl(o.r*.9+.1),.07+gl(o.g*.9+.1),.08+gl(o.b*.9+.1),T.LinearSRGBColorSpace);aimDir(f.dir,o.p,o.t,f.up);f.head.quaternion.setFromUnitVectors(DN,f.dir);const an=o.z*Math.PI/180;
+  U.ld.value[f.k].set(f.dir.x,f.dir.y,f.dir.z,Math.cos(an));const wide=clamp(6/o.z,.55,1.5);U.lc.value[f.k].set(o.r*m*wide,o.g*m*wide,o.b*m*wide);
+  const bu=f.beam.material.uniforms;f.beam.visible=m>.004&&U.haze.value>0;bu.col.value.set(Math.sqrt(o.r),Math.sqrt(o.g),Math.sqrt(o.b)).multiplyScalar(m*clamp(8/o.z,.45,1.3)*(f.g=='front'?.35:f.g=='aud'?.38:f.g=='bld'?.3:1));bu.tan.value=Math.tan(an);bu.gb.value=U.lp.value[f.k].w=Math.round(o.gb);
+  const fc=Math.max(0,f.dir.dot(vv.subVectors(cam.position,f.pos).normalize()));f.glow.visible=m>.004;f.glow.position.copy(f.dir).multiplyScalar(.24);f.glow.scale.setScalar(f.g=='bld'?1.6+3.4*fc**3:.7+3.2*fc**14);f.glow.material.color.setRGB(gl(o.r*.7+.3),gl(o.g*.7+.3),gl(o.b*.7+.3),T.LinearSRGBColorSpace)}
+ const l=D.led,q=ledFrom&&k<1?e:1;ca.set(l.a);cb.set(l.b);let v=l.m?l.v/100:0;if(q<1){ca.lerp(kc.set(ledFrom.a),1-q);cb.lerp(kc.set(ledFrom.b),1-q);v=(ledFrom.m?ledFrom.v/100:0)*(1-q)+v*q}
+ const lm=l.m||(q<1?ledFrom.m:0);if(black)v=0;ledU.m.value=lm;ledU.a.value.copy(ca);ledU.b.value.copy(cb);ledU.v.value=v;ledU.beat.value=beat;
+ if(lm==6)equal();const g=v*(lm==5||lm==6?.18:.3);U.led.value.set((ca.r+cb.r)*g,(ca.g+cb.g)*g,(ca.b+cb.b)*g)}
+
+/* ---------- 鏡頭與操作 ---------- */
+const CAM={觀眾席:[0,1.36,1.55,2.4],正面:[0,1.5,1.3,2.8],側面:[.72,1.25,1.5,2],俯視:[0,.12,1.5,0],台上:[Math.PI-.35,1.42,.62,1.8]};
+let co={a:0,b:1.36,r:22,y:2.4},ct=null;
+const camTo=(n,now)=>{const[a,b,r,y]=CAM[n],as=innerWidth&&cam.aspect<1.25?1.25/cam.aspect:1;const g=D.stage,W=n=='俯視'?g.w*1.1+g.b*7:n=='台上'?g.w:Math.max(g.w,(g.w+g.tw*7+g.imag*12)*.6);ct={a,b,r:r*W*Math.min(as,1.6),y};if(now)co={...ct}};
+function camera(dt){if(ct){const k=1-Math.exp(-dt*6);let dn=1;for(const q in co){co[q]+=(ct[q]-co[q])*k;if(Math.abs(ct[q]-co[q])>.002)dn=0}if(dn)ct=null}
+ cam.position.set(Math.sin(co.a)*Math.sin(co.b)*co.r,Math.max(-.6,co.y+Math.cos(co.b)*co.r),Math.cos(co.a)*Math.sin(co.b)*co.r);cam.lookAt(0,co.y,0)}
+const ray=new T.Raycaster(),pl=new T.Plane(new T.Vector3(0,1,0),0),cv=$('c'),pts=new Map();let drag=null,aim=false,pin=0;
+const cast=e=>{const r=cv.getBoundingClientRect();ray.setFromCamera(new T.Vector2((e.clientX-r.left)/r.width*2-1,1-(e.clientY-r.top)/r.height*2),cam)};
+const floorAt=e=>{cast(e);const p=new T.Vector3();return ray.ray.intersectPlane(pl,p)};
+function pickFx(e){const r=cv.getBoundingClientRect();let best=null,bd=20;for(const f of FX)if(f.on){vv.copy(f.pos).project(cam);if(vv.z>1)continue;const d=Math.hypot((vv.x+1)/2*r.width-(e.clientX-r.left),(1-vv.y)/2*r.height-(e.clientY-r.top));if(d<bd){bd=d;best=f}}return best}
+function doAim(e){const p=floorAt(e);if(!p)return;p.x=clamp(p.x,-20,20);p.z=clamp(p.z,-12,30);p.y=1;for(const f of FX)if(f.on&&!f.tube&&sel.has(f.id)){const d=vv.subVectors(p,f.pos).normalize(),s=D.live[f.id];s.t=clamp(Math.asin(d.z)*180/Math.PI,-90,90);s.p=clamp(Math.atan2(d.x,f.up?Math.abs(d.y):-d.y)*180/Math.PI,-90,90);s.f=0;s.mv=0}lightUI();touch()}
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);if(pts.size>1){drag=null;pin=0;return}ct=null;
+ if(aim){if(!sel.size)return say('先選要瞄準的燈');drag={k:'aim'};return doAim(e)}
+ const f=pickFx(e);if(f){tabTo('light');if(e.shiftKey){sel.has(f.id)?sel.delete(f.id):sel.add(f.id)}else sel=new Set([f.id]);lightUI();return}
+ cast(e);const h=ray.intersectObjects(itemM)[0];if(h){selItem=h.object.userData.i;tabTo('gear');itemUI();const p=floorAt(e),i=D.items[selItem];if(p)drag={k:'item',dx:i.x-p.x,dz:i.z-p.z};return}
+ drag={k:'orbit'}});
+cv.addEventListener('pointermove',e=>{const o=pts.get(e.pointerId);if(!o)return;const dx=e.clientX-o[0],dy=e.clientY-o[1];pts.set(e.pointerId,[e.clientX,e.clientY]);
+ if(pts.size==2){const[a,b]=[...pts.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pin)co.r=clamp(co.r*pin/d,4,80);pin=d;return}
+ if(!drag)return;if(drag.k=='aim')doAim(e);else if(drag.k=='orbit'){co.a-=dx*.006;co.b=clamp(co.b-dy*.005,.05,1.62)}
+ else{const p=floorAt(e),i=D.items[selItem];if(p&&i){i.x=p.x+drag.dx;i.z=p.z+drag.dz;limits();itemM[selItem].position.set(i.x,0,i.z);shD=1;planUI();touch()}}});
+const up=e=>{pts.delete(e.pointerId);drag=null;pin=0};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+cv.addEventListener('wheel',e=>{e.preventDefault();ct=null;co.r=clamp(co.r*Math.exp(e.deltaY*.001),4,80)},{passive:false});
+
+/* ---------- 存檔與復原 ---------- */
+const KEY='stage-light-v1',hist=[];let last='',ht;
+const save=()=>{try{localStorage.setItem(KEY,last)}catch{}};
+const commit=()=>{clearTimeout(ht);ht=0;const j=JSON.stringify(D);if(j!==last){hist.push(last);if(hist.length>60)hist.shift();last=j;save()}$('undo').disabled=!hist.length};
+const touch=()=>{clearTimeout(ht);ht=setTimeout(commit,350)};
+const still=()=>{last=JSON.stringify(D);save()};
+function undo(){if(ht)commit();if(!hist.length)return;last=hist.pop();D=JSON.parse(last);from=null;save();refresh();say('已復原')}
+function refresh(){build();stageUI();lightUI();ledUI();cueUI();$('bpm').value=D.bpm;$('undo').disabled=!hist.length}
+
+/* ---------- 介面 ---------- */
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),press=(b,v)=>b.setAttribute('aria-pressed',!!v);
+function slider(box,id,name,a,b,st,unit,get,set){const w=document.createElement('div');w.className='sl';w.innerHTML=`<label for="${id}">${name}</label><input type="range" id="${id}" min="${a}" max="${b}" step="${st}"><output></output>`;$(box).append(w);const[,i,o]=w.children,show=()=>o.textContent=(+(+i.value).toFixed(2))+unit;i.oninput=()=>{set(+i.value);show();touch()};return()=>{const v=get();if(v!=null)i.value=v;show()}}
+let tab='light';const TABS={light:'燈光',stage:'舞台',gear:'樂器',led:'LED 牆'};
+$('tabs').innerHTML=Object.entries(TABS).map(([k,n])=>`<button data-t="${k}">${n}</button>`).join('');
+const tabTo=t=>{tab=t;for(const b of $('tabs').children)press(b,b.dataset.t==t);for(const s of document.querySelectorAll('[data-p]'))s.hidden=s.dataset.p!=t};
+$('tabs').onclick=e=>e.target.dataset.t&&tabTo(e.target.dataset.t);
+const first=()=>{const f=FX.find(f=>f.on&&sel.has(f.id));return f&&D.live[f.id]},setA=(k,v)=>{for(const id of sel)D.live[id][k]=v};
+const A=(b,k,n,s,u)=>slider(b,'a-'+k,n,R[k][0],R[k][1],s,u,()=>first()?.[k],v=>setA(k,v));
+const LS=[A('s1','i','亮度',1,'%'),A('s1','z','光束寬',.5,'°'),A('s1','st','頻閃',.5,'Hz'),A('s2','p','左右',1,'°'),A('s2','t','前後',1,'°'),A('s2','f','展開',1,'°'),A('s3','sz','移動幅度',1,'°'),A('s3','ph','逐顆錯開',.05,'')];
+$('groups').innerHTML=[...G,['all','全選']].map(([k,n])=>`<button data-g="${k}">${n}</button>`).join('');
+const inG=g=>FX.filter(f=>f.on&&(g=='all'||f.g==g)).map(f=>f.id);
+const ovl=()=>{for(const b of $('groups').children)if(b.dataset.g=='aud')b.hidden=!D.stage.aud};
+$('groups').onclick=e=>{const g=e.target.dataset.g;if(!g)return;const a=inG(g),all=a.length&&a.every(i=>sel.has(i));if(e.shiftKey)a.forEach(i=>all?sel.delete(i):sel.add(i));else sel=new Set(all&&sel.size==a.length?[]:a);lightUI()};
+const COL=['#ffffff','#ffd9b0','#ff9a2e','#ff2a20','#ff4fa8','#b13cff','#3457ff','#38d6ff'];
+$('sw').innerHTML=COL.map((c,i)=>`<button data-c="${c}" style="background:${c}" aria-label="${['白','暖白','橘','紅','粉紅','紫','藍','青'][i]}"></button>`).join('')+'<input type="color" id="cc" aria-label="自訂顏色">';
+$('sw').onclick=e=>{if(e.target.dataset.c){setA('c',e.target.dataset.c);setA('cx',0);lightUI();touch()}};$('cc').oninput=e=>{setA('c',e.target.value);setA('cx',0);touch()};
+const LK={直打:{p:0,t:0,f:0},扇形:{p:0,t:22,f:36},交叉:{p:0,t:10,f:-32},打觀眾:{p:0,t:52,f:14}};
+$('looks').innerHTML=Object.keys(LK).map(k=>`<button>${k}</button>`).join('');$('looks').onclick=e=>{const l=LK[e.target.textContent];if(l){for(const k in l)setA(k,l[k]);lightUI();touch()}};
+const seg=(k,n,o)=>`<div class="f"><label for="x-${k}">${n}</label><select id="x-${k}">${o.map(([v,t])=>`<option value="${v}">${t}</option>`).join('')}</select></div>`;
+$('fxs').innerHTML=seg('dm','明暗',[[0,'不動'],[1,'追逐'],[2,'呼吸']])+seg('mv','移動',[[0,'不動'],[1,'左右掃'],[2,'前後掃'],[3,'畫圓']])+seg('gb','燈片圖案',[[0,'無'],[1,'花瓣'],[2,'圓點'],[3,'條紋']])+seg('rt','速度',[[.25,'很慢'],[.5,'慢'],[1,'跟拍'],[2,'快一倍'],[4,'快四倍']]);
+for(const k of['dm','mv','rt','gb'])$('x-'+k).onchange=e=>{setA(k,+e.target.value);touch()};
+for(const k of['mi','cx'])$(k).onclick=()=>{setA(k,first()?.[k]?0:1);lightUI();touch()};
+$('nofx').onclick=()=>{for(const k of['dm','mv','st','cx','mi'])setA(k,0);lightUI();touch()};
+function lightUI(){ovl();const s=first(),n=FX.filter(f=>f.on&&sel.has(f.id)).length;$('selinfo').textContent=n?`已選${n}顆燈，調好後按「記錄新 cue」`:'選一排燈，或直接點舞台上的燈。按住 Shift 可多選。';$('lc').hidden=!s;for(const b of $('groups').children){const a=inG(b.dataset.g);press(b,a.length&&a.every(i=>sel.has(i)))}if(!s)return;const nb=!FX.some(f=>f.on&&!f.tube&&sel.has(f.id));for(const i of['dirh','looks','s2'])$(i).hidden=nb;LS.forEach(f=>f());$('cc').value=s.c;for(const k of['dm','mv','rt','gb'])$('x-'+k).value=s[k];press($('mi'),s.mi);press($('cx'),s.cx)}
+const ST=(b,k,n,a,z,s,u)=>slider(b,'g-'+k,n,a,z,s,u,()=>D.stage[k],v=>{resize(k,v);build()});
+const SS=[ST('s4','w','寬',8,24,.5,'m'),ST('s4','d','深',6,14,.5,'m'),ST('s4','h','燈架高',5,11,.5,'m'),ST('s5','haze','煙霧',0,100,1,'%'),ST('s5','house','環境光',0,100,1,'%')],SL=[ST('s7','lw','牆寬占比',20,95,1,'%'),slider('s7','l-v','亮度',0,100,1,'%',()=>D.led.v,v=>D.led.v=v)];
+const PRE={large:['大型戶外',{shape:'arc',w:18,d:10,h:7.5,lw:66,tw:1,imag:1,aud:1,b:1},{back:8,mid:8,front:6,floor:8,aud:8,bld:6,bar:8}],small:['小型場地',{shape:'rect',w:8,d:6,h:5,lw:70,tw:0,imag:0,aud:0,b:0},{back:5,mid:4,front:3,floor:4,aud:4,bld:2,bar:4}],blank:['空舞台',{shape:'rect',w:12,d:8,h:6.4,lw:70,tw:0,imag:0,aud:0,b:0},{}]};
+$('pre').innerHTML=Object.entries(PRE).map(([k,v])=>`<button data-k="${k}">${v[0]}</button>`).join('');
+$('pre').onclick=e=>{const k=e.target.dataset.k;if(!k)return;const[n,g,c]=PRE[k];if(k!='blank'&&!D.items.length){D.items=band();D.stage.w=16;D.stage.d=10}resize('w',g.w);resize('d',g.d);Object.assign(D.stage,g);Object.assign(D.cnt,c);if(k=='blank')D.items=[];refresh();camTo('觀眾席');commit();say(`已換成${n}，按復原可以回到原本的舞台`)};
+const OV={imag:'IMAG 側幕',aud:'觀眾燈',b:'伸展台＋B 舞台',tw:'塔架與喇叭'};$('ov').innerHTML=Object.entries(OV).map(([k,n])=>`<button data-k="${k}">${n}</button>`).join('');
+$('ov').onclick=e=>{const k=e.target.dataset.k;if(!k)return;const v=D.stage[k]=D.stage[k]?0:1;if(k=='aud'&&v){D.cnt.aud||=8;const a=IDS.filter(i=>i.startsWith('aud'));if(a.every(i=>!D.live[i].i)){for(const i of a)D.live[i].i=80;say('觀眾燈已打開，要留在 cue 裡請按「更新這個 cue」')}}build();stageUI();lightUI();camTo('觀眾席');touch()};
+$('shape').onchange=e=>{D.stage.shape=e.target.value;build();touch()};
+$('cnt').innerHTML=G.map(([k,n])=>`<div class="step"><span>${n}</span><button data-k="${k}" data-d="-1" aria-label="${n}減一顆">−</button><b id="n-${k}"></b><button data-k="${k}" data-d="1" aria-label="${n}加一顆">＋</button></div>`).join('');
+$('cnt').onclick=e=>{const{k,d}=e.target.dataset;if(k){D.cnt[k]=clamp(D.cnt[k]+ +d,0,MAX);build();stageUI();lightUI();touch()}};
+function stageUI(){for(const b of $('ov').children)press(b,D.stage[b.dataset.k]);$('ti').value=D.title;SS.forEach(f=>f());$('shape').value=D.stage.shape;for(const[k]of G)$('n-'+k).textContent=D.cnt[k]}
+$('add').innerHTML=Object.entries(KIT).map(([k,v])=>`<button data-k="${k}">${v[0]}</button>`).join('');
+$('add').onclick=e=>{const k=e.target.dataset.k;if(!k)return;if(D.items.length>=60)return say('最多放60件');D.items.push({k,x:(D.items.length%5-2)*.9,z:1.6,r:0,n:''});selItem=D.items.length-1;limits();items();touch()};
+$('nm').oninput=e=>{D.items[selItem].n=e.target.value;planUI();touch()};$('ti').oninput=e=>{D.title=e.target.value;touch()};
+const SI=slider('s6','it-r','旋轉',-180,180,5,'°',()=>D.items[selItem]?.r,v=>{D.items[selItem].r=v;itemM[selItem].rotation.y=v*Math.PI/180;shD=1;planUI()});
+function itemUI(){const i=D.items[selItem];$('it').hidden=!i;if(i){$('itn').textContent=`${selItem+1}　${KIT[i.k][0]}`;$('nm').value=i.n||'';SI()}}
+$('dup').onclick=()=>{const i=D.items[selItem];D.items.push({...i,x:i.x+.8});selItem=D.items.length-1;limits();items();touch()};const delItem=()=>{D.items.splice(selItem,1);selItem=-1;items();touch()};$('del').onclick=delItem;
+function ledUI(){$('lm').value=D.led.m;$('la').value=D.led.a;$('lb').value=D.led.b;SL.forEach(f=>f())}
+$('lm').onchange=e=>{D.led.m=+e.target.value;if(D.led.m==5&&!ledU.has.value)say('在下面選一個圖片或影片');touch()};for(const k of['a','b'])$('l'+k).oninput=e=>{D.led[k]=e.target.value;touch()};
+let lurl;$('lf').onchange=e=>{const f=e.target.files[0];if(!f)return;const old=lurl;lurl=URL.createObjectURL(f);const use=(t,a)=>{ledU.map.value?.image?.pause?.();ledU.map.value?.dispose();ledU.map.value=t;ledU.ma.value=a||1;ledU.has.value=1;D.led.m=5;ledUI();touch();if(old)URL.revokeObjectURL(old)},bad=()=>say('這個檔案讀不出來，換 MP4、JPG 或 PNG 試試');
+ if(f.type.startsWith('video')){const v=document.createElement('video');Object.assign(v,{src:lurl,muted:true,loop:true,playsInline:true});v.onloadeddata=()=>use(new T.VideoTexture(v),v.videoWidth/v.videoHeight);v.onerror=bad;v.play().catch(()=>{})}else{const i=new Image();i.onload=()=>{const t=new T.Texture(i);t.needsUpdate=true;use(t,i.width/i.height)};i.onerror=bad;i.src=lurl}};
+
+/* ---------- Cue ---------- */
+const idx=()=>D.cues.findIndex(c=>c.id===D.cur);
+function cueUI(){$('cues').innerHTML=D.cues.map((c,i)=>`<button data-i="${i}" aria-pressed="${c.id===D.cur}"><span>${i+1}　${esc(c.n)||'未命名'}</span><small>${c.fade?c.fade+'秒漸變':'直接切'}</small></button>`).join('');const c=D.cues[idx()];$('cn').value=c.n;$('cf').value=c.fade;$('rm').disabled=D.cues.length<2;const b=$('cues').children[idx()],q=$('cues');if(b.offsetLeft-q.offsetLeft<q.scrollLeft||b.offsetLeft-q.offsetLeft+b.offsetWidth>q.scrollLeft+q.clientWidth)q.scrollLeft=b.offsetLeft-q.offsetLeft-60;marks()}
+function goTo(i,auto){if(ht)commit();const w=D.cues[idx()];if(!auto&&w&&(JSON.stringify(D.live)!==JSON.stringify(w.s)||JSON.stringify(D.led)!==JSON.stringify(w.led))){hist.push(last);$('undo').disabled=false;say('剛才的調整沒存進 cue，按復原可以找回')}const c=D.cues[(i+D.cues.length)%D.cues.length];from=FX.map(f=>({...f.out}));ledFrom={...D.led};D.live=clone(c.s);D.led={...c.led};D.cur=c.id;fadeT=0;fadeL=c.fade;
+ if(!auto&&armed&&mu&&!mu.paused){D.tc=D.tc.filter(e=>Math.abs(e.t-mu.currentTime)>.15);D.tc.push({t:mu.currentTime,id:c.id});D.tc.sort((a,b)=>a.t-b.t)}still();cueUI();lightUI();ledUI()}
+$('cues').onclick=e=>{const b=e.target.closest('button');if(b)goTo(+b.dataset.i)};
+$('go').onclick=()=>goTo(idx()+1);$('prev').onclick=()=>goTo(idx()-1);
+$('rec').onclick=()=>{if(D.cues.length>=99)return say('最多99個 cue');const c={id:Math.random().toString(36).slice(2,9),n:'新 cue',fade:1,led:{...D.led},s:clone(D.live)};D.cues.splice(idx()+1,0,c);D.cur=c.id;cueUI();commit();$('cn').select();say('已記錄，可以直接改名稱')};
+$('upd').onclick=()=>{const c=D.cues[idx()];c.s=clone(D.live);c.led={...D.led};commit();say(`已更新「${c.n}」`)};
+$('rm').onclick=()=>{const i=idx();if(D.cues.length<2)return;const id=D.cues[i].id;D.cues.splice(i,1);D.tc=D.tc.filter(e=>e.id!==id);D.cur=D.cues[Math.min(i,D.cues.length-1)].id;const c=D.cues[idx()];D.live=clone(c.s);D.led={...c.led};cueUI();lightUI();ledUI();commit();say('已刪除，按復原可以找回')};
+$('undo').onclick=undo;
+$('cn').onchange=e=>{D.cues[idx()].n=e.target.value;cueUI();commit()};$('cf').onchange=e=>{D.cues[idx()].fade=num(e.target.value,0,30,1);cueUI();commit()};
+$('bpm').onchange=e=>{D.bpm=num(e.target.value,40,220,120);e.target.value=D.bpm;commit()};
+let taps=[];$('tap').onclick=()=>{const n=performance.now();if(n-taps.at(-1)>2000)taps=[];taps.push(n);if(taps.length>8)taps.shift();if(taps.length>2){D.bpm=clamp(Math.round(6e4*(taps.length-1)/(n-taps[0])),40,220);$('bpm').value=D.bpm;touch()}beat=Math.round(beat)};
+let auto=0,autoAt=0;$('auto').onclick=()=>{auto=!auto;autoAt=Math.floor(beat)+8;press($('auto'),auto)};
+let ac,an,fq=new Uint8Array(256),kick=0;function equal(){const e=ledU.eq.value,p=(1-fr(beat))**3;if(mu&&!mu.paused&&an)an.getByteFrequencyData(fq);for(let i=0;i<32;i++){const v=mu&&!mu.paused?fq[Math.floor(1.5*i+i*i*.09)]/255*.95:(.16+.34*Math.abs(Math.sin(i*.9+Math.floor(beat*2)*1.7))+.42*p)*(1-i/40);e[i]+=(v-e[i])*.35}}
+$('kick').onclick=()=>{ac??=new AudioContext();ac.resume();kick=!kick;press($('kick'),kick)};
+function thump(half){const t=ac.currentTime,g=ac.createGain(),o=ac.createOscillator();o.connect(g).connect(ac.destination);if(half){o.type='square';o.frequency.value=7200;g.gain.setValueAtTime(.025,t);g.gain.exponentialRampToValueAtTime(.0001,t+.05);o.start(t);o.stop(t+.06)}else{o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(42,t+.12);g.gain.setValueAtTime(.7,t);g.gain.exponentialRampToValueAtTime(.001,t+.28);o.start(t);o.stop(t+.3)}}
+let mu,armed=false,tcAt=-1,murl;$('pick').onclick=()=>$('mf').click();
+$('mf').onchange=e=>{const f=e.target.files[0];if(!f)return;mu?.pause();if(murl)URL.revokeObjectURL(murl);murl=URL.createObjectURL(f);mu=new Audio(murl);ac??=new AudioContext();an??=Object.assign(ac.createAnalyser(),{fftSize:512,smoothingTimeConstant:.75});const so=ac.createMediaElementSource(mu);so.connect(an);an.connect(ac.destination);tcAt=-1;mu.onloadedmetadata=()=>{for(const i of['play','arm','tl'])$(i).hidden=false;marks();say(D.tc.length?'音樂已載入，會照錄好的時間換燈':'音樂已載入，按播放')};mu.onerror=()=>say('這個音樂檔讀不出來');mu.onplay=mu.onpause=()=>$('play').textContent=mu.paused?'播放':'暫停';mu.onseeked=()=>tcAt=-1};
+$('play').onclick=()=>{ac.resume();if(mu.paused){tcAt=-1;mu.play().catch(()=>say('無法播放'))}else mu.pause()};
+$('arm').onclick=()=>{armed=!armed;press($('arm'),armed);say(armed?'邊聽邊按 GO，換燈時間會記下來':'錄製結束，重播就會自動換燈')};
+$('tl').onclick=e=>{const r=$('tl').getBoundingClientRect();if(mu?.duration)mu.currentTime=(e.clientX-r.left)/r.width*mu.duration};
+function marks(){if(mu?.duration)$('tl').children[1].innerHTML=D.tc.map(e=>`<b style="left:${e.t/mu.duration*100}%"></b>`).join('')}
+$('cams').innerHTML=Object.keys(CAM).map(k=>`<button>${k}</button>`).join('');$('cams').onclick=e=>CAM[e.target.textContent]&&camTo(e.target.textContent);
+$('aim').onclick=()=>{aim=!aim;press($('aim'),aim);if(aim){tabTo('light');say(sel.size?'在舞台上拖曳，選到的燈會跟著打過去':'先選要瞄準的燈')}};
+$('frz').onclick=()=>{frozen=!frozen;press($('frz'),frozen)};$('bo').onclick=()=>{black=!black;press($('bo'),black)};
+$('exp').onclick=async()=>{const j=JSON.stringify(D);try{await navigator.clipboard.writeText(j);say('設定碼已複製')}catch{$('impbox').hidden=false;$('code').value=j;$('code').select();say('請手動複製下面的設定碼')}};
+$('imp').onclick=()=>{$('impbox').hidden=false;$('code').value='';$('code').focus()};
+const loadDoc=(t,bad)=>{let d;try{d=norm(JSON.parse(t))}catch{}if(!d)return say(bad);if(ht)commit();D=d;from=null;refresh();commit();$('impbox').hidden=true;say('已載入，按復原可以回到剛才的內容')};
+$('impgo').onclick=()=>loadDoc($('code').value,'設定碼不完整，請重新複製');
+$('of').onclick=()=>$('ofi').click();$('ofi').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(f)loadDoc(await f.text(),'這不是舞台寫燈模擬器存的檔案')};
+$('reset').onclick=()=>{D=norm(sample());from=null;refresh();goTo(3);commit();say('已回到範例，按復原可以找回')};
+addEventListener('keydown',e=>{const t=e.target;if(t.matches('textarea,select,input:not([type=range])'))return;const k=e.key.toLowerCase();if((e.metaKey||e.ctrlKey)&&k=='z'){e.preventDefault();return undo()}if(e.metaKey||e.ctrlKey||e.altKey)return;
+ if(e.code=='Space'){e.preventDefault();if(!e.repeat)goTo(idx()+1)}else if(k=='b')$('bo').click();else if(/^[1-9]$/.test(k)&&D.cues[k-1])goTo(k-1);else if((k=='delete'||k=='backspace')&&tab=='gear'&&selItem>=0)delItem()});
+addEventListener('keyup',e=>{if(e.code=='Space'&&e.target.matches('button'))e.preventDefault()});
+
+/* ---------- 站位圖 ---------- */
+const rc=(w,h,x=-w/2,y=-h/2,e='')=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" ${e}/>`,cc=(x,y,r,e='')=>`<circle cx="${x}" cy="${y}" r="${r}" ${e}/>`,ln=d=>`<path d="${d}"/>`;
+const amp=(w,h)=>rc(w,h)+ln(`M${-w/2} ${h/2-.12}H${w/2}`),gs=cc(0,.18,.2)+cc(0,-.04,.14)+ln('M0 -.18V-.7');
+const SYM={drum:[2.6,2.2,rc(2.6,2.2,-1.3,-1.1,'fill="#f0f0f3"')+rc(.5,.45,-.25,.35)+cc(-.24,.25,.17)+cc(.24,.25,.17)+cc(.72,-.1,.24)+cc(-.6,-.1,.19)+cc(0,-.62,.2)+[[-.85,.45],[-.95,.05],[.95,.45]].map(p=>cc(...p,.24,'stroke-dasharray=".07 .05"')).join('')],gtr:[.8,.42,amp(.8,.42)],bass:[.7,.45,amp(.7,.45)],combo:[.6,.36,amp(.6,.36)],guitar:[.5,1,gs],bassg:[.5,1,gs],
+ keys:[1.4,.4,rc(1.4,.4)+ln([...Array(7)].map((_,i)=>`M${-.52+i*.175} .2V0`).join(''))],mic:[.36,.36,cc(0,0,.17)+cc(0,0,.05,'fill="#17181c"')],mon:[.64,.5,ln('M-.32 .25L-.24 -.25H.24L.32 .25ZM-.18 -.08H.18')],person:[.6,.6,cc(0,0,.27,'fill="#17181c"')+ln('M0 .27V.44')],dj:[2,.7,rc(2,.7)+cc(-.62,0,.2)+cc(.62,0,.2)+rc(.4,.4)],pa:[.8,.7,rc(.8,.7)+ln('M-.3 .22H.3')],riser:[2,1.6,rc(2,1.6,-1,-.8,'fill="#f0f0f3"')]};
+const lab=(i,n)=>D.items[n].n||(['mon','mic'].includes(i.k)?'':KIT[i.k][0]),FF=`font-family="'PingFang TC','Noto Sans TC','Microsoft JhengHei',sans-serif"`;
+let PV;
+function planSVG(){const{w,d,h,shape,lw,tw,b}=D.stage,x=w/2,z=d/2,mx=x+1.7,z0=-z-1.1,z1=(b?z+9.6:z+bulge(0)*.5)+1.5,K=Math.min(900/(2*mx),1100/(z1-z0)),X=v=>+((v+mx)*K).toFixed(1),Y=v=>+((v-z0)*K).toFixed(1),W=2*mx*K,Hh=(z1-z0)*K,o=[],tx=(a,c,t,e='')=>o.push(`<text x="${a}" y="${c}" ${e}>${esc(t)}</text>`);PV={mx,z0,K};
+ const gy='fill="#80838c" font-size="15"';
+ if(tw)for(const q of[X(-mx),X(x+.55)])o.push(`<rect x="${q}" y="${Y(-z+.2)}" width="${1.15*K}" height="${3.4*K}" fill="#eceef3" stroke="#9a9da8"/>`);
+ const out=`M${X(-x)} ${Y(-z)}H${X(x)}V${Y(z)}`+(shape=='arc'?`Q${X(0)} ${Y(z+4.4)} ${X(-x)} ${Y(z)}`:`H${X(-x)}`)+'Z',ex=b?`M${X(-1.3)} ${Y(z)}V${Y(z+5.8)}H${X(-2.9)}V${Y(z+9.6)}H${X(2.9)}V${Y(z+5.8)}H${X(1.3)}V${Y(z)}`:'';
+ o.push(`<path d="${ex}" fill="#fff" stroke="#17181c" stroke-width="3"/><path d="${out}" fill="#fff" stroke="#17181c" stroke-width="3"/>`);
+ let g='';for(let i=Math.ceil(-x);i<=x;i++)if(Math.abs(i)<x)g+=`M${X(i)} ${Y(-z)}V${Y(z)}`;for(let i=1;i<=d;i++)g+=`M${X(-x)} ${Y(z-i)}H${X(x)}`;
+ o.push(`<path d="${g}" stroke="#e2e4ea"/>`,...[-z+.7,-.4].map(q=>`<path d="M${X(-x)} ${Y(q)}H${X(x)}" stroke="#9a9da8" stroke-dasharray="6 5"/>`),`<path d="M${X(0)} ${Y(-z)}V${Y(z1-1.1)}" stroke="#d0401f" stroke-width="1.5" stroke-dasharray="14 5 3 5"/>`);
+ const LW=w*lw/100;o.push(`<rect x="${X(-LW/2)}" y="${Y(-z+.06)}" width="${LW*K}" height="7" fill="#17181c"/>`);
+ tx(X(-x),Y(-z)-10,`舞台 ${w}×${d} m，高 1.1 m，燈架高 ${h} m`,gy);tx(X(x),Y(-z)-10,`LED ${LW.toFixed(1)}×${led.scale.y.toFixed(1)} m`,gy+' text-anchor="end"');
+ for(const f of FX)if(f.on&&f.tube)o.push(`<rect x="${X(f.pos.x)-4}" y="${Y(f.pos.z)-4}" width="8" height="8" fill="#fff" stroke="#80838c"/>`);else if(f.on&&f.up)o.push(`<circle cx="${X(f.pos.x)}" cy="${Y(f.pos.z)}" r="${.13*K}" fill="#fff" stroke="#80838c"/><circle cx="${X(f.pos.x)}" cy="${Y(f.pos.z)}" r="2" fill="#80838c"/>`);
+ const bx=[],hit=(a)=>bx.some(q=>a[0]<q[2]&&a[2]>q[0]&&a[1]<q[3]&&a[3]>q[1]),ord=D.items.map((i,n)=>[i,n]).sort((a,b)=>(b[0].k=='riser')-(a[0].k=='riser')||(b[0].k=='drum')-(a[0].k=='drum'));
+ const ft=i=>{const[a,c]=SYM[i.k],t=i.r*Math.PI/180,C1=Math.abs(Math.cos(t)),S1=Math.abs(Math.sin(t));return[(a*C1+c*S1)/2*K,(a*S1+c*C1)/2*K]};
+ for(const[i]of ord){if(i.k=='riser')continue;const[a,c]=ft(i);bx.push([X(i.x)-a,Y(i.z)-c,X(i.x)+a,Y(i.z)+c])}
+ for(const[i,n]of ord)o.push(`<g data-i="${n}" transform="translate(${X(i.x)} ${Y(i.z)}) rotate(${-i.r}) scale(${K})" fill="#fff" stroke="${n==selItem&&tab=='gear'?'#d0401f':'#17181c'}" stroke-width="${2/K}">${SYM[i.k][2]}<circle r=".45" fill="transparent" stroke="none"/></g>`);
+ for(const[i,n]of ord){const t=`${n+1} ${lab(i,n)}`.trim(),tw2=[...t].reduce((a,c)=>a+(c.charCodeAt(0)>255?17:9.6),0),[a,c]=ft(i),cx=X(i.x),cy=Y(i.z);let p,f;for(p of[[cx,cy+c+18],[cx,cy-c-6],[cx+a+tw2/2+6,cy+6],[cx-a-tw2/2-6,cy+6],[cx,cy+c+36],[cx,cy-c-24]]){f=[p[0]-tw2/2,p[1]-14,p[0]+tw2/2,p[1]+3];if(f[0]>0&&f[2]<W&&!hit(f))break;p=null}p||=[cx,cy+c+18];bx.push([p[0]-tw2/2,p[1]-14,p[0]+tw2/2,p[1]+3]);tx(p[0],p[1],t,'text-anchor="middle" font-weight="700" font-size="17" fill="#17181c" stroke="#fff" stroke-width="4" paint-order="stroke" pointer-events="none"')}
+ const by=Hh-12;tx(X(-x),by,'右舞台 SR',gy);tx(X(x),by,'左舞台 SL',gy+' text-anchor="end"');tx(X(0),by,'觀眾席','font-size="19" font-weight="700" fill="#17181c" text-anchor="middle"');
+ return{W,H:Hh,body:o.join('')}}
+let planOn=false;function planUI(){if(!planOn)return;const p=planSVG();$('sheet').innerHTML=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${p.W} ${p.H}" ${FF}>${p.body}</svg>`}
+$('pb').onclick=()=>{planOn=!planOn;$('plan').hidden=!planOn;$('view').classList.toggle('split',planOn);press($('pb'),planOn);if(planOn){tabTo('gear');planUI()}requestAnimationFrame(()=>{size();camTo(planOn?'俯視':'觀眾席')})};
+const at=e=>{const m=$('sheet').firstChild.getScreenCTM().inverse(),p=new DOMPoint(e.clientX,e.clientY).matrixTransform(m);return[p.x/PV.K-PV.mx,p.y/PV.K+PV.z0]};let pd=null;
+$('sheet').onpointerdown=e=>{const g=e.target.closest('[data-i]');if(!g)return;selItem=+g.dataset.i;const i=D.items[selItem],p=at(e);pd=[i.x-p[0],i.z-p[1]];$('sheet').setPointerCapture(e.pointerId);tabTo('gear');itemUI();planUI()};
+$('sheet').onpointermove=e=>{if(!pd)return;const i=D.items[selItem],p=at(e);i.x=p[0]+pd[0];i.z=p[1]+pd[1];limits();itemM[selItem].position.set(i.x,0,i.z);shD=1;planUI();touch()};$('sheet').onpointerup=$('sheet').onpointercancel=()=>pd=null;
+function a4(){const s0=selItem;selItem=-1;const p=planSVG();selItem=s0;const o=[],t=(x,y,s,e='')=>o.push(`<text x="${x}" y="${y}" ${e}>${esc(s)}</text>`),n=D.items.length,two=n>27,rh=two?Math.min(24,640/Math.ceil(n/2)):24,fs=two?11.5:13.5;
+ t(40,58,D.title||'站位圖','font-size="28" font-weight="700"');const dt=new Date;t(1083,58,`${dt.getFullYear()}/${dt.getMonth()+1}/${dt.getDate()}`,'font-size="14" fill="#80838c" text-anchor="end"');
+ o.push(`<svg x="40" y="80" width="${two?640:740}" height="680" viewBox="0 0 ${p.W} ${p.H}" preserveAspectRatio="xMidYMin meet">${p.body}</svg>`);
+ const cols=two?2:1,per=Math.ceil(n/cols),cw=two?195:283;for(let c=0;c<cols;c++){const x=(two?700:800)+c*cw,w=cw-(two?12:0);t(x,100,'器材','font-size="12" fill="#80838c"');t(x+w*.72,100,'離中線','font-size="12" fill="#80838c" text-anchor="end"');t(x+w,100,'離台口','font-size="12" fill="#80838c" text-anchor="end"');
+  D.items.slice(c*per,(c+1)*per).forEach((i,k)=>{const y=126+k*rh,no=c*per+k,f=`font-size="${fs}"`,q=D.stage.d/2-i.z;t(x,y,`${no+1} ${i.n||KIT[i.k][0]}`,f+' font-weight="700"');t(x+w*.72,y,Math.abs(i.x)<.05?'中線':`${i.x>0?'SL':'SR'} ${Math.abs(i.x).toFixed(1)}`,f+' text-anchor="end"');t(x+w,y,(q<-.04?'外 ':'')+Math.abs(q).toFixed(1),f+' text-anchor="end"');o.push(`<path d="M${x} ${y+rh*.3}h${w}" stroke="#e2e4ea"/>`)})}
+ t(1083,772,'單位：公尺。「外」表示在台口線往觀眾席方向','font-size="12" fill="#80838c" text-anchor="end"');
+ return`<svg xmlns="http://www.w3.org/2000/svg" width="2339" height="1654" viewBox="0 0 1123 794" fill="#17181c" ${FF}><rect width="1123" height="794" fill="#fff"/>${o.join('')}</svg>`}
+async function raster(type){const i=new Image();i.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(a4());await i.decode();const c=document.createElement('canvas');c.width=2339;c.height=1654;c.getContext('2d').drawImage(i,0,0);return new Promise(r=>c.toBlob(r,type,.93))}
+async function pdf(){const j=new Uint8Array(await(await raster('image/jpeg')).arrayBuffer()),en=new TextEncoder,ch=[],of=[];let n=0;const w=b=>{b=typeof b=='string'?en.encode(b):b;ch.push(b);n+=b.length},ob=(k,...b)=>{of[k]=n;w(`${k} 0 obj\n`);b.forEach(w);w('\nendobj\n')},cs='q 842 0 0 595 0 0 cm /I Do Q';
+ w('%PDF-1.4\n');ob(1,'<</Type/Catalog/Pages 2 0 R>>');ob(2,'<</Type/Pages/Kids[3 0 R]/Count 1>>');ob(3,'<</Type/Page/Parent 2 0 R/MediaBox[0 0 842 595]/Resources<</XObject<</I 4 0 R>>>>/Contents 5 0 R>>');ob(4,`<</Type/XObject/Subtype/Image/Width 2339/Height 1654/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${j.length}>>\nstream\n`,j,'\nendstream');ob(5,`<</Length ${cs.length}>>\nstream\n${cs}\nendstream`);
+ const x=n;w('xref\n0 6\n0000000000 65535 f \n'+[1,2,3,4,5].map(k=>String(of[k]).padStart(10,'0')+' 00000 n \n').join('')+`trailer\n<</Size 6/Root 1 0 R>>\nstartxref\n${x}\n%%EOF`);return new Blob(ch,{type:'application/pdf'})}
+const fname=e=>((D.title||'').replace(/[^\p{L}\p{N} _-]/gu,'').trim()||(e=='.json'?'舞台燈光':'站位圖'))+e;
+const own={save:async o=>{const a=document.createElement('a');a.href=URL.createObjectURL(o.data);a.download=o.filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),9e3)}};
+(window.claude?.use?window.claude.use('downloads'):Promise.resolve(own)).then(dl=>{if(!dl)return;for(const[b,e,f]of[['dp','.png',()=>raster('image/png')],['df','.pdf',pdf],['sf','.json',async()=>new Blob([JSON.stringify(D)],{type:'application/json'})]]){$(b).hidden=false;$(b).onclick=async()=>{try{await dl.save({filename:fname(e),data:await f()})}catch{say('沒有下載，可以再按一次')}}}}).catch(()=>{});
+let shot=-1,fnum=0;
+function imagR(){const n=Math.floor(beat/16);if(n!==shot){shot=n;const p=D.items.filter(i=>i.k=='person'||i.k=='drum'),i=p.length?p[((n%p.length)+p.length)%p.length]:{x:0,z:0,k:'person'},sd=n%2?1:-1;imagC.position.set(i.x*.6+sd*2.2,1.5,i.z+(i.k=='drum'?7:5.2));imagC.lookAt(i.x,1.25,i.z);imagC.updateMatrixWorld()}
+ imag.forEach(m=>m.visible=false);ren.setRenderTarget(imagT);ren.render(sc,imagC);ren.setRenderTarget(null);imag.forEach(m=>m.visible=true)}
+
+/* ---------- 陰影、泛光 ---------- */
+// 燈的位置不動，所以每顆燈的陰影圖只在器材或舞台改變時重畫
+const shC=new T.PerspectiveCamera(2*Math.atan(TF)*180/Math.PI,1,.3,40),shM=new T.MeshBasicMaterial({side:T.DoubleSide});
+function shadows(){shD=0;for(const m of itemM)m.material=shM;ren.setRenderTarget(shRT);shRT.scissorTest=false;ren.clear();ren.autoClear=false;shRT.scissorTest=true;
+ for(let k=0;k<32;k++){const f=FX[k];if(!f.on)continue;const x=k%8*384,y=(k>>3)*384;shRT.viewport.set(x,y,384,384);shRT.scissor.set(x,y,384,384);ren.setRenderTarget(shRT);shC.position.copy(f.pos);shC.rotation.x=SA[k>>3];shC.updateMatrixWorld();ren.render(gI,shC)}
+ shRT.viewport.set(0,0,3072,1536);shRT.scissorTest=false;ren.setRenderTarget(null);ren.autoClear=true;for(const m of itemM)m.material=mLit}
+const oc=new T.OrthographicCamera(-.5,.5,.5,-.5,-1,1),qs=new T.Scene(),qm=new T.Mesh(new T.PlaneGeometry(1,1));qm.frustumCulled=false;qs.add(qm);
+const pass=(m,t)=>{qm.material=m;ren.setRenderTarget(t);ren.render(qs,oc)},qv='varying vec2 q;void main(){q=uv;gl_Position=vec4(position.xy*2.,0.,1.);}',fs=(u,f)=>new T.ShaderMaterial({uniforms:u,vertexShader:qv,fragmentShader:'varying vec2 q;uniform sampler2D t,u;uniform vec2 d;'+f,depthTest:false,depthWrite:false});
+let sRT,bA,bB;const mB=fs({t:{value:null},d:{value:new T.Vector2()}},'void main(){vec3 c=vec3(0.);for(int i=0;i<4;i++){vec2 o=vec2(i%2,i/2)-.5;vec3 x=texture2D(t,q+o*d*2.).rgb;c+=x*smoothstep(.5,1.,max(x.r,max(x.g,x.b)));}gl_FragColor=vec4(c*.25,1.);}'),
+ mG=fs({t:{value:null},d:{value:new T.Vector2()}},'void main(){vec3 c=texture2D(t,q).rgb*.16;for(int i=1;i<7;i++){float w=.14*exp(-float(i*i)*.055);c+=(texture2D(t,q+d*float(i)*1.5).rgb+texture2D(t,q-d*float(i)*1.5).rgb)*w;}gl_FragColor=vec4(c,1.);}'),
+ mC=fs({t:{value:null},u:{value:null}},'void main(){vec3 a=texture2D(t,q).rgb,b=texture2D(u,q).rgb*.62;vec2 p=q-.5;gl_FragColor=vec4((a+b*(1.-a*.6))*(1.-dot(p,p)*.45),1.);}');
+function draw(){if(shD&&q>0&&(!drag&&!pd||fnum%3==0))shadows();U.shon.value=q>0?1:0;pass(led.material,ledRT);ren.setRenderTarget(null);if(D.stage.imag&&fnum%(q?3:6)==0)imagR();fnum++;
+ if(q>0){const w=Math.floor(cv.width),h=Math.floor(cv.height);if(!sRT||sRT.width!==w||sRT.height!==h){for(const t of[sRT,bA,bB])t?.dispose();sRT=new T.WebGLRenderTarget(w,h,{samples:4});const a=Math.max(1,w>>2),b=Math.max(1,h>>2);bA=new T.WebGLRenderTarget(a,b,{depthBuffer:false});bB=new T.WebGLRenderTarget(a,b,{depthBuffer:false})}
+  ren.setRenderTarget(sRT);ren.render(sc,cam);mB.uniforms.t.value=sRT.texture;mB.uniforms.d.value.set(1/w,1/h);pass(mB,bA);
+  for(const k of[1,2.4]){mG.uniforms.t.value=bA.texture;mG.uniforms.d.value.set(k/bA.width,0);pass(mG,bB);mG.uniforms.t.value=bB.texture;mG.uniforms.d.value.set(0,k/bA.height);pass(mG,bA)}
+  mC.uniforms.t.value=sRT.texture;mC.uniforms.u.value=bA.texture;pass(mC,null)}else ren.render(sc,cam);
+ ren.autoClear=false;cam.layers.set(1);ren.render(sc,cam);cam.layers.set(0);ren.autoClear=true}
+$('ql').value=ql;$('ql').onchange=e=>{ql=+e.target.value;try{localStorage.setItem(QK,ql)}catch{}setQ();shD=1;sizeK=''};
+
+/* ---------- 迴圈 ---------- */
+let sizeK='';function size(){const w=cv.clientWidth,h=cv.clientHeight,k=[w,h,dpr]+'';if(k===sizeK||!w||!h)return;sizeK=k;ren.setPixelRatio(dpr);ren.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
+let pt=0,slow=0,nf=0;
+function frame(t){const raw=(t-pt)/1000;pt=t;const dt=Math.min(.1,Math.max(0,raw));size();
+ if(raw<.2){slow+=raw;if(++nf==60){if(ql<0&&slow/60>.03){if(dpr>1)dpr=1;else if(q){q=0}else dpr=Math.max(.7,dpr-.15)}slow=nf=0}}
+ if(!frozen){const b0=beat;beat+=dt*D.bpm/60;clock+=dt;U.time.value+=dt;if(kick){const a=Math.floor(b0*2),b=Math.floor(beat*2);if(b>a)thump(b%2)}if(auto&&beat>=autoAt){autoAt=Math.floor(beat)+8;goTo(idx()+1,1)}}
+ if(mu?.duration){$('tl').children[0].style.width=mu.currentTime/mu.duration*100+'%';if(!mu.paused&&!armed&&D.tc.length){const i=D.tc.findLastIndex(e=>e.t<=mu.currentTime);if(i>=0&&i!==tcAt){tcAt=i;goTo(D.cues.findIndex(c=>c.id===D.tc[i].id),1)}}}
+ camera(dt);lights(dt);const m=itemM[selItem];box.visible=!!m&&tab=='gear';if(box.visible)box.setFromObject(m);draw()}
+function start(d){let o;try{o=norm(d?.cues?d:JSON.parse(localStorage.getItem(KEY)))}catch{}const fresh=!o;D=o||norm(sample());if(fresh){const c=D.cues[3];D.live=clone(c.s);D.led={...c.led};D.cur=c.id}
+ press($('frz'),frozen);sel=new Set(IDS.filter(i=>i.startsWith('back')));tabTo('light');refresh();size();camTo('觀眾席',1);still();$('load').remove();ren.setAnimationLoop(frame)}
+const hot=window.claude?.hot;hot?.snapshot?.(()=>D);if(hot?.ready)hot.ready(start);else start(hot?.data);
+</script></body></html>
