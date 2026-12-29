@@ -83,9 +83,9 @@ p{margin:0 0 8px;color:var(--dim);font-size:14px}
 <h2>畫質</h2><div class="f"><label for="ql">等級</label><select id="ql"><option value="-1">自動</option><option value="0">順暢</option><option value="1">標準</option><option value="2">精緻</option></select></div><h2>存檔</h2><p>寫的內容會自動暫存在這個瀏覽器。寫好後請存成檔案，換電腦或換網址都能再打開。</p><div class="row" style="margin-bottom:6px"><button id="sf" hidden>存成檔案</button><button id="of">開啟檔案</button><input type="file" id="ofi" accept=".json,application/json" hidden></div><div class="row"><button id="exp">複製設定碼</button><button id="imp">貼上設定碼</button><button id="reset">回到範例</button></div>
 <div id="impbox" hidden style="margin-top:8px"><textarea id="code" rows="4" aria-label="設定碼"></textarea><button id="impgo" style="margin-top:6px">載入</button></div></section>
 <section data-p="gear" hidden><div id="s8"></div><p>點一下加到台上，在舞台上直接拖著擺。</p><div class="row g" style="--n:3" id="add"></div><div id="it" hidden><h2 id="itn"></h2><div class="f"><label for="nm">名稱</label><input type="text" id="nm" maxlength="14"></div><div class="f" id="ab"><label for="ac">動作</label><select id="ac"></select></div><div id="s6"></div><div class="row"><button id="dup">複製一個</button><button id="del">移除</button></div></div><p>人物模型：<a href="https://vinish.dev/free-3d-models/" target="_blank" rel="noopener" style="color:inherit">vinish.dev</a>（<a href="https://creativecommons.org/licenses/by/4.0/deed.zh-hant" target="_blank" rel="noopener" style="color:inherit">CC BY 4.0</a>，有修改）。鼓組模型：<a href="https://grab3d.com/models/music/drum-kit/" target="_blank" rel="noopener" style="color:inherit">Grab3D</a>（CC0）。</p></section>
-<section data-p="led" hidden><div class="f"><label for="lm">畫面</label><select id="lm"><option value="0">關閉</option><option value="1">流動漸層</option><option value="2">掃描線</option><option value="3">擴散圓環</option><option value="4">節拍方格</option><option value="6">音樂等化器</option><option value="5">我的素材</option></select></div>
-<div class="f"><label for="la">主色</label><input type="color" id="la" style="width:100%;height:40px;border:0;background:none"></div><div class="f"><label for="lb">副色</label><input type="color" id="lb" style="width:100%;height:40px;border:0;background:none"></div><div id="s7"></div>
-<h2>放自己的 VJ 素材</h2><p>圖片或影片都可以，影片會循環靜音播放。素材只留在這次開啟，重新整理後要再選一次。</p><input type="file" id="lf" accept="image/*,video/*" aria-label="選擇素材"><div id="pic" hidden><h2>素材位置</h2><div id="s9"></div><button id="pic0">置中並填滿</button><p style="margin-top:8px">位置和大小會存檔，所有 cue 共用。</p></div></section>
+<section data-p="led" hidden><div class="row g" style="--n:2;margin-bottom:10px" id="wt"><button data-v="0">LED 螢幕</button><button data-v="1">圓形燈牆</button></div><div class="f"><label for="lm">畫面</label><select id="lm"><option value="0">關閉</option><option value="1">流動漸層</option><option value="2">掃描線</option><option value="3">擴散圓環</option><option value="4">節拍方格</option><option value="6">音樂等化器</option><option value="7">全亮重拍</option><option value="8">隨機閃爍</option><option value="5">我的素材</option></select></div>
+<div class="f"><label for="la">主色</label><input type="color" id="la" style="width:100%;height:40px;border:0;background:none"></div><div class="f"><label for="lb">副色</label><input type="color" id="lb" style="width:100%;height:40px;border:0;background:none"></div><div id="s7"></div><div id="s10"></div>
+<h2>放自己的 VJ 素材</h2><p id="lh" hidden>圓形燈牆是一顆燈當一個點，適合大字、簡單圖形和色塊。</p><p>圖片或影片都可以，影片會循環靜音播放。素材只留在這次開啟，重新整理後要再選一次。</p><input type="file" id="lf" accept="image/*,video/*" aria-label="選擇素材"><div id="pic" hidden><h2>素材位置</h2><div id="s9"></div><button id="pic0">置中並填滿</button><p style="margin-top:8px">位置和大小會存檔，所有 cue 共用。</p></div></section>
 </div></aside>
 <style>
 #deck{grid-column:1/-1;background:var(--pan);border-top:1px solid var(--line);padding:10px 14px;display:grid;gap:8px}
@@ -170,11 +170,11 @@ const sample=()=>({v:1,bpm:124,title:'',stage:{shape:'arc',w:16,d:10,h:7.4,lw:64
 const num=(v,a,b,d)=>Number.isFinite(+v)&&v!==null&&v!==''?clamp(+v,a,b):d,hex=(v,d)=>/^#[0-9a-f]{6}$/i.test(v)?v:d;
 const R={i:[0,100],p:[-90,90],t:[-90,90],z:[1.5,30],f:[-70,70],st:[0,10],dm:[0,2],mv:[0,3],sz:[0,70],rt:[.25,4],ph:[0,1],mi:[0,1],cx:[0,1],gb:[0,3]};
 const nS=s=>Object.fromEntries(IDS.map(id=>{const a=s?.[id]||BASE[id.slice(0,-1)],o={c:hex(a.c,'#ffffff')};for(const k in R)o[k]=num(a[k],...R[k],DEF[k]);return[id,o]}));
-const nL=l=>({m:num(l?.m,0,6,1)|0,a:hex(l?.a,'#23d3ee'),b:hex(l?.b,'#e0318c'),v:num(l?.v,0,100,80)});
+const nL=l=>({m:num(l?.m,0,8,1)|0,a:hex(l?.a,'#23d3ee'),b:hex(l?.b,'#e0318c'),v:num(l?.v,0,100,80)});
 // 素材在 LED 牆上的位置：x 左右、y 上下、z 大小（100＝填滿）
 const nP=p=>({x:num(p?.x,-100,100,0),y:num(p?.y,-100,100,0),z:num(p?.z,20,300,100)});
 function norm(d){const e=sample();if(!d||!Array.isArray(d.cues)||!d.cues.length)return null;const g=d.stage||{};
- const o={v:1,bpm:num(d.bpm,40,220,124),stage:{shape:g.shape=='arc'?'arc':'rect',w:num(g.w,8,24,14),d:num(g.d,6,14,9),h:num(g.h,5,11,7),lw:num(g.lw,20,95,62),haze:num(g.haze,0,100,65),house:num(g.house,0,100,12),tw:num(g.tw,0,1,1)|0,imag:num(g.imag,0,1,1)|0,aud:num(g.aud,0,1,0)|0,b:num(g.b,0,1,g.shape=='tee'?1:0)|0,mo:num(g.mo,0,100,70)},title:String(d.title??'').slice(0,30),pic:nP(d.pic),
+ const o={v:1,bpm:num(d.bpm,40,220,124),stage:{shape:g.shape=='arc'?'arc':'rect',w:num(g.w,8,24,14),d:num(g.d,6,14,9),h:num(g.h,5,11,7),lw:num(g.lw,20,95,62),wl:num(g.wl,0,1,0)|0,rw:num(g.rw,20,95,92),rd:num(g.rd,.5,1.4,.9),haze:num(g.haze,0,100,65),house:num(g.house,0,100,12),tw:num(g.tw,0,1,1)|0,imag:num(g.imag,0,1,1)|0,aud:num(g.aud,0,1,0)|0,b:num(g.b,0,1,g.shape=='tee'?1:0)|0,mo:num(g.mo,0,100,70)},title:String(d.title??'').slice(0,30),pic:nP(d.pic),
  cnt:Object.fromEntries(G.map(([k])=>[k,num(d.cnt?.[k],0,MAX,e.cnt[k])|0])),
  items:(Array.isArray(d.items)?d.items:[]).filter(i=>i&&KIT[i.k]).slice(0,60).map(i=>({k:i.k,x:num(i.x,-13,13,0),z:num(i.z,-8,18,0),r:num(i.r,-180,180,0),n:String(i.n??'').slice(0,14),a:ACT[i.a]?i.a:''})),
  cues:d.cues.slice(0,99).map((c,n)=>({id:String(c.id||n).replace(/\W/g,'')+'',n:String(c.n??'').slice(0,20),fade:num(c.fade,0,30,1),led:nL(c.led),s:nS(c.s)}))};
@@ -279,9 +279,9 @@ const FX=IDS.map((id,k)=>{const g=G.findIndex(x=>id.startsWith(x[0])),f={id,k,g:
  f.glow=new T.Sprite(new T.SpriteMaterial({map:glowT,blending:T.AdditiveBlending,depthWrite:false,transparent:true}));f.glow.renderOrder=4;
  f.ring=new T.Sprite(new T.SpriteMaterial({map:ringT,depthTest:false,transparent:true}));f.ring.scale.setScalar(.75);f.ring.layers.set(1);
  f.head.add(f.beam);f.grp.add(f.head,f.base,f.glow,f.ring);sc.add(f.grp);return f});
-const ledU={m:{value:1},a:{value:new T.Color()},b:{value:new T.Color()},v:{value:1},beat:{value:0},asp:{value:2},map:{value:null},eq:{value:new Float32Array(32)},ma:{value:1},has:{value:0},pic:{value:new T.Vector3(0,0,1)}};
+const ledU={m:{value:1},a:{value:new T.Color()},b:{value:new T.Color()},v:{value:1},beat:{value:0},asp:{value:2},map:{value:null},eq:{value:new Float32Array(32)},ma:{value:1},has:{value:0},pic:{value:new T.Vector3(0,0,1)},lg:{value:new T.Vector2(16,8)}};
 const led=new T.Mesh(new T.PlaneGeometry(1,1),new T.ShaderMaterial({uniforms:ledU,vertexShader:`varying vec2 q;void main(){q=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
- fragmentShader:`uniform int m;uniform vec3 a,b;uniform float v,beat,asp,ma,has;uniform vec3 pic;uniform sampler2D map;uniform float eq[32];varying vec2 q;
+ fragmentShader:`uniform int m;uniform vec3 a,b;uniform float v,beat,asp,ma,has;uniform vec3 pic;uniform vec2 lg;uniform sampler2D map;uniform float eq[32];varying vec2 q;
  void main(){vec2 p=(q-.5)*vec2(asp,1.);float t=beat*.25,x=0.;vec3 c=vec3(0.);
  if(m==1){x=.5+.5*sin(p.x*3.+t*2.+2.*sin(p.y*3.-t)+1.5*sin(p.x*1.7-t*1.3));c=mix(b,a,x*x);}
  else if(m==2){x=pow(1.-abs(fract(p.x*.9+p.y*.35-t)-.5)*2.,5.);float y=step(.5,fract(q.y*14.));c=b*.3+a*x*(.5+.5*y);}
@@ -289,7 +289,35 @@ const led=new T.Mesh(new T.PlaneGeometry(1,1),new T.ShaderMaterial({uniforms:led
  else if(m==4){vec2 g=floor(vec2(q.x*8.,q.y*4.));float s=fract(sin(dot(g+floor(beat*2.),vec2(12.99,78.23)))*43758.5);x=step(.62,s)*pow(1.-fract(beat*2.),.6);c=b*.12+mix(a,b,step(.85,s))*x;}
  else if(m==6){float k=floor(q.x*44.),y=abs(floor(q.y*26.)-12.5)/13.;int i=int(abs(k-21.5));vec2 g=abs(fract(vec2(q.x*44.,q.y*26.))-.5);x=step(y,eq[i])*step(max(g.x,g.y),.38);c=b*.1+mix(a,b,y*y)*x*1.15;}
  else if(m==5&&has>.5){vec2 u=q-.5;if(ma>asp)u.x*=asp/ma;else u.y*=ma/asp;u=u/pic.z-pic.xy*.5;vec2 k=step(abs(u),vec2(.5));c=texture2D(map,u+.5).rgb*k.x*k.y;}
+ else if(m==7){float r=length(p);x=pow(1.-fract(beat),1.6);c=mix(b,a,clamp(x*1.3-r*.25,0.,1.))*(.3+.7*x);}
+ else if(m==8){vec2 g=floor(q*lg);float s=fract(sin(dot(g,vec2(12.99,78.23)))*43758.5),k=beat+s*7.;x=step(.6,fract(sin(floor(k)*3.7+s*91.)*4375.5))*pow(1.-fract(k),1.2);c=b*.1+mix(b,a,step(.25,s))*x;}
  vec2 d=abs(fract(q*vec2(110.*asp,110.))-.5);c*=1.12-.5*smoothstep(.3,.5,max(d.x,d.y));gl_FragColor=vec4(pow(c*v,vec3(m==5?1.:.62)),1.);}`}));sc.add(led);
+// 圓形燈牆：LED 畫面先畫進 ledRT，每顆燈取自己那格的顏色。整面牆一個平面，光束一次畫完，舊電腦也跑得動
+const ledM=led.material,rwU={t:U.ledt,n:{value:new T.Vector2(16,7)},sz:{value:new T.Vector2(1,1)},pos:{value:new T.Vector3()},amb:U.amb,haze:U.haze,time:U.time},LOD='log2(max(256./n.x,1.))-1.5';
+const rwM=new T.ShaderMaterial({uniforms:rwU,vertexShader:`varying vec2 q;varying vec3 P;void main(){q=uv;vec4 w=modelMatrix*vec4(position,1.);P=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
+ fragmentShader:`uniform sampler2D t;uniform vec2 n;uniform float amb;varying vec2 q;varying vec3 P;
+ vec3 lamp(vec2 i){vec2 k=step(vec2(0.),i)*step(i,n-1.);return textureLod(t,(i+.5)/n,max(${LOD},0.)).rgb*k.x*k.y;}
+ void main(){vec2 g=q*n,id=floor(g),f=(g-id-.5)*2.;float r=length(f),w=max(length(fwidth(g))*1.4,.004),fine=smoothstep(.22,.05,w);
+ vec3 V=normalize(cameraPosition-P),c=lamp(id);float l=max(c.r,max(c.g,c.b));
+ // 鏡面和燈泡有前後深度，斜看會錯開
+ vec2 o=V.xy/max(V.z,.25);float rb=length(f+o*.22),rc=length(f+o*.1),lens=smoothstep(.8+w,.8-w,r),body=smoothstep(.93+w,.93-w,r);
+ vec3 dark=vec3(.012)+amb*.16;float bev=smoothstep(.8,.86,r)*smoothstep(.95,.89,r);
+ vec3 k=dark*(.5+body*.6)+bev*(.06+amb*.5)*(.6+.6*dot(normalize(f+1e-4),vec2(-.4,.8)));k+=c*bev*.35;
+ float fr=mix(1.,.8+.2*cos(rc*46.),fine);
+ vec3 face=dark*1.4+c*(.3+.75*exp(-rb*rb*2.2))*fr+(.25*c+.75*l)*l*(1.1*exp(-rb*rb*7.));
+ k=mix(k,face,lens);
+ // 相鄰四顆的光暈疊在燈與燈之間
+ vec2 b0=floor(g-.5);vec3 h=vec3(0.);for(int i=0;i<4;i++){vec2 j=b0+vec2(i%2,i/2),d=g-j-.5;h+=lamp(j)*exp(-dot(d,d)*2.6);}
+ k+=h*mix(.55,.14,lens);gl_FragColor=vec4(k,1.);}`});
+const rwB=(()=>{const s=new T.CylinderGeometry(1,1,1,20,3,true);s.translate(0,-.5,0);const g=new T.InstancedBufferGeometry();g.index=s.index;g.setAttribute('position',s.attributes.position);
+ const m=new T.Mesh(g,new T.ShaderMaterial({uniforms:rwU,transparent:true,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide,
+ vertexShader:`uniform sampler2D t;uniform vec2 n,sz;uniform vec3 pos;varying float h;varying vec3 P,N,K;
+ void main(){vec2 i=vec2(float(gl_InstanceID%int(n.x)),float(gl_InstanceID/int(n.x))),u=(i+.5)/n;K=textureLod(t,u,max(${LOD},0.)).rgb;K*=K;h=-position.y;
+ if(max(K.r,max(K.g,K.b))<.02){gl_Position=vec4(2.,2.,2.,1.);return;}
+ float p=sz.x/n.x,L=p*6.,r=p*.36+h*L*.07;vec3 D=normalize(vec3((u.x-.5)*.55,(u.y-.4)*.3,1.)),R=normalize(cross(vec3(0.,1.,0.),D)),T=cross(D,R),s=R*position.x+T*position.z;
+ P=pos+vec3((u-.5)*sz,.03)+s*r+D*h*L;N=s;gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);}`,
+ fragmentShader:`uniform float haze,time;varying float h;varying vec3 P,N,K;void main(){vec3 V=normalize(cameraPosition-P);float e=pow(abs(dot(normalize(N),V)),2.);
+ gl_FragColor=vec4(K*e*(1.-h)*(1.-h)*haze*.75*(.75+.25*sin(P.x*1.3+time*.3+sin(P.y*1.7-time*.2)))*smoothstep(1.,5.,distance(cameraPosition,P)),1.);}`}));m.frustumCulled=false;m.renderOrder=3;m.visible=false;sc.add(m);return m})();
 let wall=[],shL=[],showing=false,shD=1,D,sel=new Set(),selItem=-1,rig=[],itemM=[];
 const drop=a=>{for(const m of a){sc.remove(m);m.geometry.dispose()}a.length=0},put=(a,g,m)=>{const o=new T.Mesh(g,m);sc.add(o);a.push(o);return o};
 function truss(a,b){const v=new T.Vector3().subVectors(b,a),n=Math.max(2,Math.round(v.length()/.55)),l=v.length(),out=[],s=.15;
@@ -317,7 +345,7 @@ function build(){drop(rig);const{w,d,h,shape,lw,tw,b}=D.stage,x=w/2,z=d/2,s=new 
  for(const[a,b]of[[V(-X,y,zb),V(X,y,zb)],[V(-X,y,-.4),V(X,y,-.4)],[V(-X,y,zf),V(X,y,zf)],[V(-X,y,zb),V(-X,y,zf)],[V(X,y,zb),V(X,y,zf)],[V(-X,-1.1,zb),V(-X,y,zb)],[V(X,-1.1,zb),V(X,y,zb)],[V(-X,-1.1,zf),V(-X,y,zf)],[V(X,-1.1,zf),V(X,y,zf)]])put(rig,truss(a,b),mMetal);
  if(tw){const o=[...tower(X+.5,z,h,1),...tower(-X-.5,z,h,-1)],t=h+1.5;for(let i=0;i<4;i++){const zz=-z+.2+i*(d+.6)/3;o.push(tube(V(-X-.5,t,zz),V(X+.5,t,zz),.07,'#55555d'))}for(let i=0;i<7;i++){const xx=-X+i*X/3;o.push(tube(V(xx,-1.1,-z-.3),V(xx,t,-z-.3)))}for(let y=1;y<t;y+=2)o.push(tube(V(-X,y,-z-.3),V(X,y,-z-.3)));put(rig,merge(o),mMetal)}
  const ix=x+(tw?4.2:1.5)+3;for(const m of imag){m.visible=!!D.stage.imag;const c=m.userData.s*ix;m.position.set(c,3.1,-z+3.2);if(m.visible){put(rig,merge([B(5.8,3.35,.12,c,3.1,-z+3.1,'#222226'),...[-2.8,2.8].flatMap(k=>[tube(V(c+k,-1.1,-z+3),V(c+k,5.6,-z+3),.05),tube(V(c+k,1.3,-z+3),V(c+k,-1.1,-z+1.2),.03)])]),mLit);put(rig,truss(V(c-3,5.6,-z+3),V(c+3,5.6,-z+3)),mMetal)}}
- const LW=w*lw/100,LH=Math.min(h-1.6,LW*.5);led.scale.set(LW,LH,1);led.position.set(0,.7+LH/2,-z+.12);ledU.asp.value=LW/LH;U.ledz.value=-z;U.ledb.value.set(0,.7+LH/2,LW,LH);
+ let LW=w*lw/100,LH=Math.min(h-1.6,LW*.5);const wl=D.stage.wl;ledU.lg.value.set(16,8);if(wl){LW=w*D.stage.rw/100;const c=Math.max(4,Math.round(LW/D.stage.rd)),p=LW/c,n=Math.max(2,Math.floor((h-1.1)/p));LH=n*p;rwU.n.value.set(c,n);ledU.lg.value.set(c,n);rwU.sz.value.set(LW,LH);rwU.pos.value.set(0,.7+LH/2,-z+.12);rwB.geometry.instanceCount=c*n}led.material=wl?rwM:ledM;led.scale.set(LW,LH,1);led.position.set(0,.7+LH/2,-z+.12);ledU.asp.value=LW/LH;U.ledz.value=-z;U.ledb.value.set(0,.7+LH/2,LW,LH);
  wall.push(put(rig,merge([B(LW+.16,LH+.16,.1,0,.7+LH/2,-z+.05,'#222226'),B(LW,.7,.1,0,.35,-z+.05,'#18181b')]),mLit));
  const P=[];for(let r=0;r<9;r++)for(let i=0;i<30;i++){const j=Math.sin(r*91.7+i*37.3)*.5,px=(i-14.5)*1.05+j*.6+(r%2)*.4,pz=z+4.4+r*1.15+j*.4;if(b&&(Math.abs(px)<2&&pz<z+6||Math.abs(px)<3.5&&pz>z+5.2&&pz<z+10.4)||!b&&pz<z+bulge(0)+1.4)continue;const u=-1.1+j*.12;P.push(C(.2,.17,.7,px,u+1.15,pz,'#26242c'),S(.125,px,u+1.68,pz,'#2c2830'));if((i*7+r*3)%5==0)P.push(C(.04,.05,.6,px+.2,u+1.75,pz,'#2c2830',[0,0,-.2]))}
  put(rig,merge(P),mDull);
@@ -421,7 +449,7 @@ function lights(dt){if(fadeT<fadeL)fadeT=Math.min(fadeL,fadeT+dt);const k=fadeL?
   const fc=Math.max(0,f.dir.dot(vv.subVectors(cam.position,f.pos).normalize()));f.glow.visible=m>.004;f.glow.position.copy(f.dir).multiplyScalar(.24);f.glow.scale.setScalar(f.g=='bld'?1.6+3.4*fc**3:.7+3.2*fc**14);f.glow.material.color.setRGB(gl(o.r*.7+.3),gl(o.g*.7+.3),gl(o.b*.7+.3),T.LinearSRGBColorSpace)}
  const l=D.led,q=ledFrom&&k<1?e:1;ca.set(l.a);cb.set(l.b);let v=l.m?l.v/100:0;if(q<1){ca.lerp(kc.set(ledFrom.a),1-q);cb.lerp(kc.set(ledFrom.b),1-q);v=(ledFrom.m?ledFrom.v/100:0)*(1-q)+v*q}
  const lm=l.m||(q<1?ledFrom.m:0);if(black)v=0;ledU.m.value=lm;ledU.a.value.copy(ca);ledU.b.value.copy(cb);ledU.v.value=v;ledU.beat.value=beat;ledU.pic.value.set(D.pic.x/100,D.pic.y/100,D.pic.z/100);
- if(lm==6)equal();const g=v*(lm==5||lm==6?.18:.3);U.led.value.set((ca.r+cb.r)*g,(ca.g+cb.g)*g,(ca.b+cb.b)*g)}
+ if(lm==6)equal();let g=v*(lm==5||lm==6||lm==8?.18:lm==7?.12+.3*(1-fr(beat))**1.6:.3);if(D.stage.wl)g*=1.5;U.led.value.set((ca.r+cb.r)*g,(ca.g+cb.g)*g,(ca.b+cb.b)*g)}
 
 /* ---------- 鏡頭與操作 ---------- */
 const CAM={觀眾席:[0,1.36,1.55,2.4],正面:[0,1.5,1.3,2.8],側面:[.72,1.25,1.5,2],俯視:[0,.12,1.5,0],台上:[Math.PI-.35,1.42,.62,1.8]};
@@ -429,7 +457,7 @@ let co={a:0,b:1.36,r:22,y:2.4},ct=null;
 const camTo=(n,now)=>{const[a,b,r,y]=CAM[n],as=innerWidth&&cam.aspect<1.25?1.25/cam.aspect:1;const g=D.stage,up=n=='台上',W=n=='俯視'?g.w*1.1+g.b*7:Math.max(g.w,(g.w+g.tw*7+g.imag*12)*.6);ct=up?{a:Math.PI-.62,b:1.4,r:(g.d/2-.9)/Math.cos(.62)/Math.sin(1.4),y:1.9}:{a,b,r:r*W*Math.min(as,1.6),y};if(now)co={...ct}};
 function camera(dt){if(ct){const k=1-Math.exp(-dt*6);let dn=1;for(const q in co){co[q]+=(ct[q]-co[q])*k;if(Math.abs(ct[q]-co[q])>.002)dn=0}if(dn)ct=null}
  cam.position.set(Math.sin(co.a)*Math.sin(co.b)*co.r,Math.max(-.6,co.y+Math.cos(co.b)*co.r),Math.cos(co.a)*Math.sin(co.b)*co.r);cam.lookAt(0,co.y,0);
- const bh=cam.position.z<-D.stage.d/2+.3;for(const m of wall)m.visible=!bh;led.visible=!bh}
+ const bh=cam.position.z<-D.stage.d/2+.3;for(const m of wall)m.visible=!bh;led.visible=!bh;rwB.visible=!bh&&!!D.stage.wl&&q>0&&ledU.v.value>0&&U.haze.value>0}
 const ray=new T.Raycaster(),pl=new T.Plane(new T.Vector3(0,1,0),0),cv=$('c'),pts=new Map();let drag=null,aim=false,pin=0;
 const cast=e=>{const r=cv.getBoundingClientRect();ray.setFromCamera(new T.Vector2((e.clientX-r.left)/r.width*2-1,1-(e.clientY-r.top)/r.height*2),cam)};
 const floorAt=e=>{cast(e);const p=new T.Vector3();return ray.ray.intersectPlane(pl,p)};
@@ -486,7 +514,7 @@ for(const k of['mi','cx'])$(k).onclick=()=>{setA(k,first()?.[k]?0:1);lightUI();t
 $('nofx').onclick=()=>{for(const k of['dm','mv','st','cx','mi'])setA(k,0);lightUI();touch()};
 function lightUI(){ovl();const s=first(),n=FX.filter(f=>f.on&&sel.has(f.id)).length;$('selinfo').textContent=n?`已選${n}顆燈，調好後按「記錄新 cue」`:'選一排燈，或直接點舞台上的燈。按住 Shift 可多選。';$('lc').hidden=!s;for(const b of $('groups').children){const a=inG(b.dataset.g);press(b,a.length&&a.every(i=>sel.has(i)))}if(!s)return;const nb=!FX.some(f=>f.on&&!f.tube&&sel.has(f.id));for(const i of['dirh','looks','s2'])$(i).hidden=nb;LS.forEach(f=>f());$('cc').value=s.c;swUI(s);for(const k of['dm','mv','rt','gb'])$('x-'+k).value=s[k];press($('mi'),s.mi);press($('cx'),s.cx)}
 const ST=(b,k,n,a,z,s,u)=>slider(b,'g-'+k,n,a,z,s,u,()=>D.stage[k],v=>{resize(k,v);build()});
-const SS=[slider('s8','g-mo','樂手動作',0,100,1,'%',()=>D.stage.mo,v=>{D.stage.mo=v}),ST('s4','w','寬',8,24,.5,'m'),ST('s4','d','深',6,14,.5,'m'),ST('s4','h','燈架高',5,11,.5,'m'),ST('s5','haze','煙霧',0,100,1,'%'),ST('s5','house','環境光',0,100,1,'%')],SL=[ST('s7','lw','牆寬占比',20,95,1,'%'),slider('s7','l-v','亮度',0,100,1,'%',()=>D.led.v,v=>D.led.v=v),...[['x','左右',-100,100],['y','上下',-100,100],['z','大小',20,300]].map(([k,n,a,b])=>slider('s9','p-'+k,n,a,b,1,'%',()=>D.pic[k],v=>{D.pic[k]=v}))];
+const SS=[slider('s8','g-mo','樂手動作',0,100,1,'%',()=>D.stage.mo,v=>{D.stage.mo=v}),ST('s4','w','寬',8,24,.5,'m'),ST('s4','d','深',6,14,.5,'m'),ST('s4','h','燈架高',5,11,.5,'m'),ST('s5','haze','煙霧',0,100,1,'%'),ST('s5','house','環境光',0,100,1,'%')],SL=[slider('s7','g-lw','牆寬占比',20,95,1,'%',()=>D.stage[D.stage.wl?'rw':'lw'],v=>{D.stage[D.stage.wl?'rw':'lw']=v;build()}),ST('s10','rd','燈的大小',.5,1.4,.1,'m'),slider('s7','l-v','亮度',0,100,1,'%',()=>D.led.v,v=>D.led.v=v),...[['x','左右',-100,100],['y','上下',-100,100],['z','大小',20,300]].map(([k,n,a,b])=>slider('s9','p-'+k,n,a,b,1,'%',()=>D.pic[k],v=>{D.pic[k]=v}))];
 const PRE={large:['大型戶外',{shape:'arc',w:18,d:10,h:7.5,lw:66,tw:1,imag:1,aud:1,b:1},{back:8,mid:8,front:6,floor:8,aud:8,bld:6,bar:8}],small:['小型場地',{shape:'rect',w:8,d:6,h:5,lw:70,tw:0,imag:0,aud:0,b:0},{back:5,mid:4,front:3,floor:4,aud:4,bld:2,bar:4}],blank:['空舞台',{shape:'rect',w:12,d:8,h:6.4,lw:70,tw:0,imag:0,aud:0,b:0},{}]};
 $('pre').innerHTML=Object.entries(PRE).map(([k,v])=>`<button data-k="${k}">${v[0]}</button>`).join('');
 $('pre').onclick=e=>{const k=e.target.dataset.k;if(!k)return;const[n,g,c]=PRE[k];if(k!='blank'&&!D.items.length){D.items=band();D.stage.w=16;D.stage.d=10}resize('w',g.w);resize('d',g.d);Object.assign(D.stage,g);Object.assign(D.cnt,c);if(k=='blank')D.items=[];refresh();camTo('觀眾席');commit();say(`已換成${n}，按復原可以回到原本的舞台`)};
@@ -503,7 +531,8 @@ $('nm').oninput=e=>{D.items[selItem].n=e.target.value;planUI();touch()};$('ti').
 const SI=slider('s6','it-r','旋轉',-180,180,5,'°',()=>D.items[selItem]?.r,v=>{D.items[selItem].r=v;itemM[selItem].rotation.y=v*Math.PI/180;shD=1;planUI()});
 function itemUI(){const i=D.items[selItem];$('it').hidden=!i;if(i){$('itn').textContent=`${selItem+1}　${KIT[i.k][0]}`;$('nm').value=i.n||'';$('ab').hidden=i.k!='person';$('ac').value=i.a||'';SI()}}
 $('dup').onclick=()=>{const i=D.items[selItem];D.items.push({...i,x:i.x+.8});selItem=D.items.length-1;limits();items();touch()};const delItem=()=>{D.items.splice(selItem,1);selItem=-1;items();touch()};$('del').onclick=delItem;
-function ledUI(){$('lm').value=D.led.m;$('la').value=D.led.a;$('lb').value=D.led.b;$('pic').hidden=D.led.m!=5;SL.forEach(f=>f())}
+function ledUI(){$('lm').value=D.led.m;$('la').value=D.led.a;$('lb').value=D.led.b;$('pic').hidden=D.led.m!=5;$('s10').hidden=$('lh').hidden=!D.stage.wl;for(const b of $('wt').children)press(b,b.dataset.v==D.stage.wl);SL.forEach(f=>f())}
+$('wt').onclick=e=>{const v=e.target.dataset.v;if(v==null)return;D.stage.wl=+v;build();ledUI();touch();if(+v&&!D.led.m)say('在「畫面」選一個效果，燈牆就會亮')};
 $('pic0').onclick=()=>{D.pic=nP();ledUI();touch()};
 $('lm').onchange=e=>{D.led.m=+e.target.value;if(D.led.m==5&&!ledU.has.value)say('在下面選一個圖片或影片');ledUI();touch()};for(const k of['a','b'])$('l'+k).oninput=e=>{D.led[k]=e.target.value;touch()};
 let lurl;$('lf').onchange=e=>{const f=e.target.files[0];if(!f)return;const old=lurl;lurl=URL.createObjectURL(f);const use=(t,a)=>{ledU.map.value?.image?.pause?.();ledU.map.value?.dispose();ledU.map.value=t;ledU.ma.value=a||1;ledU.has.value=1;D.led.m=5;ledUI();touch();if(old)URL.revokeObjectURL(old)},bad=()=>say('這個檔案讀不出來，換 MP4、JPG 或 PNG 試試');
@@ -570,8 +599,8 @@ function planSVG(){const{w,d,h,shape,lw,tw,b}=D.stage,x=w/2,z=d/2,mx=x+1.7,z0=-z
  o.push(`<path d="${ex}" fill="#fff" stroke="#17181c" stroke-width="3"/><path d="${out}" fill="#fff" stroke="#17181c" stroke-width="3"/>`);
  let g='';for(let i=Math.ceil(-x);i<=x;i++)if(Math.abs(i)<x)g+=`M${X(i)} ${Y(-z)}V${Y(z)}`;for(let i=1;i<=d;i++)g+=`M${X(-x)} ${Y(z-i)}H${X(x)}`;
  o.push(`<path d="${g}" stroke="#e2e4ea"/>`,...[-z+.7,-.4].map(q=>`<path d="M${X(-x)} ${Y(q)}H${X(x)}" stroke="#9a9da8" stroke-dasharray="6 5"/>`),`<path d="M${X(0)} ${Y(-z)}V${Y(z1-1.1)}" stroke="#d0401f" stroke-width="1.5" stroke-dasharray="14 5 3 5"/>`);
- const LW=w*lw/100;o.push(`<rect x="${X(-LW/2)}" y="${Y(-z+.06)}" width="${LW*K}" height="7" fill="#17181c"/>`);
- tx(X(-x),Y(-z)-10,`舞台 ${w}×${d} m，高 1.1 m，燈架高 ${h} m`,gy);tx(X(x),Y(-z)-10,`LED ${LW.toFixed(1)}×${led.scale.y.toFixed(1)} m`,gy+' text-anchor="end"');
+ const LW=led.scale.x;o.push(`<rect x="${X(-LW/2)}" y="${Y(-z+.06)}" width="${LW*K}" height="7" fill="#17181c"/>`);
+ tx(X(-x),Y(-z)-10,`舞台 ${w}×${d} m，高 1.1 m，燈架高 ${h} m`,gy);tx(X(x),Y(-z)-10,`${D.stage.wl?`圓形燈牆 ${rwU.n.value.x}×${rwU.n.value.y}顆，`:'LED '}${LW.toFixed(1)}×${led.scale.y.toFixed(1)} m`,gy+' text-anchor="end"');
  for(const f of FX)if(f.on&&f.tube)o.push(`<rect x="${X(f.pos.x)-4}" y="${Y(f.pos.z)-4}" width="8" height="8" fill="#fff" stroke="#80838c"/>`);else if(f.on&&f.up)o.push(`<circle cx="${X(f.pos.x)}" cy="${Y(f.pos.z)}" r="${.13*K}" fill="#fff" stroke="#80838c"/><circle cx="${X(f.pos.x)}" cy="${Y(f.pos.z)}" r="2" fill="#80838c"/>`);
  const bx=[],hit=(a)=>bx.some(q=>a[0]<q[2]&&a[2]>q[0]&&a[1]<q[3]&&a[3]>q[1]),ord=D.items.map((i,n)=>[i,n]).sort((a,b)=>(b[0].k=='riser')-(a[0].k=='riser')||(b[0].k=='drum')-(a[0].k=='drum'));
  const ft=i=>{const[a,c]=SYM[i.k],t=i.r*Math.PI/180,C1=Math.abs(Math.cos(t)),S1=Math.abs(Math.sin(t));return[(a*C1+c*S1)/2*K,(a*S1+c*C1)/2*K]};
@@ -618,7 +647,7 @@ let sRT,bA,bB;const mB=fs({t:{value:null},d:{value:new T.Vector2()}},'void main(
 // 順暢畫質不畫陰影，但貼圖仍要先建立，否則整個舞台會畫不出來
 let shI=0;function draw(){if(!cv.clientWidth)return;if(!shI){shI=1;ren.initRenderTarget(shRT)}if(q>0){if(shD&&(!drag&&!pd||fnum%3==0)){shD=0;shadows(tiles)}
   // 樂手會動，每格輪流更新幾顆亮著的燈
-  else if(!frozen&&D.stage.mo&&itemM.some(m=>m.userData.p)){const l=tiles.filter(k=>FX[k].on&&U.lc.value[k].length()>.01),c=Math.min(l.length,q>1?5:2);if(c)shadows([...Array(c)].map((_,i)=>l[(shN+i)%l.length]));shN+=c}}U.shon.value=q>0?1:0;pass(led.material,ledRT);ren.setRenderTarget(null);if(D.stage.imag&&fnum%(q?3:6)==0)imagR();fnum++;
+  else if(!frozen&&D.stage.mo&&itemM.some(m=>m.userData.p)){const l=tiles.filter(k=>FX[k].on&&U.lc.value[k].length()>.01),c=Math.min(l.length,q>1?5:2);if(c)shadows([...Array(c)].map((_,i)=>l[(shN+i)%l.length]));shN+=c}}U.shon.value=q>0?1:0;pass(ledM,ledRT);ren.setRenderTarget(null);if(D.stage.imag&&fnum%(q?3:6)==0)imagR();fnum++;
  if(q>0){const w=Math.floor(cv.width),h=Math.floor(cv.height);if(!sRT||sRT.width!==w||sRT.height!==h){for(const t of[sRT,bA,bB])t?.dispose();sRT=new T.WebGLRenderTarget(w,h,{samples:4});const a=Math.max(1,w>>2),b=Math.max(1,h>>2);bA=new T.WebGLRenderTarget(a,b,{depthBuffer:false});bB=new T.WebGLRenderTarget(a,b,{depthBuffer:false})}
   ren.setRenderTarget(sRT);ren.render(sc,cam);mB.uniforms.t.value=sRT.texture;mB.uniforms.d.value.set(1/w,1/h);pass(mB,bA);
   for(const k of[1,2.4]){mG.uniforms.t.value=bA.texture;mG.uniforms.d.value.set(k/bA.width,0);pass(mG,bB);mG.uniforms.t.value=bB.texture;mG.uniforms.d.value.set(0,k/bA.height);pass(mG,bA)}
