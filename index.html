@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>舞台寫燈模擬器</title>
 <meta name="robots" content="noindex,nofollow">
 <meta name="description" content="A 3D stage lighting simulator in Traditional Chinese. You pick rows of moving lights on a concert stage, set colour, angle, zoom and movement effects, record them as cues and play them back with GO, on the beat or along with a loaded song. Stage size, presets, side screens, LED tubes, blinders, audience lights and a runway can be changed. A numbered 2D stage plot stays in sync with the 3D stage and exports as an A4 image or PDF. Dark concert look with visible beams. Also called lighting previsualization, previz, DMX-style light show programmer or stage planner.">
@@ -7,23 +7,28 @@
 <style>
 :root{--bg:#141416;--pan:#1f1f22;--ctl:#2e2e33;--line:#3b3b41;--ink:#f3f0ec;--dim:#aeaab0;--hot:#ff6a55}
 *{box-sizing:border-box;min-width:0}
-html,body{height:100%}
+html,body{height:100%;overscroll-behavior:none}
 body{margin:0;color-scheme:dark;background:var(--bg);color:var(--ink);font:15px/1.5 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;overflow:hidden}
 button,input,select,textarea{font:inherit;color:inherit}
-button{min-height:40px;padding:6px 12px;border:0;border-radius:6px;background:var(--ctl);cursor:pointer;white-space:nowrap;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+button{min-height:40px;padding:6px 12px;border:0;border-radius:9px;background:var(--ctl);box-shadow:inset 0 1px #ffffff14,0 1px 2px #0007;cursor:pointer;white-space:nowrap;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;transition:transform .14s cubic-bezier(.23,1,.32,1)}
+button:active:not(:disabled){transform:scale(.96)}
 #tap.hit{background:var(--hot);color:#1a0906}
-button:hover{background:#3a3a41}
-button[aria-pressed=true]{background:var(--ink);color:#141416}
+@media(hover:hover){button:hover{background:#3d3d45}}
+button[aria-pressed=true]{background:var(--ink);color:#141416;font-weight:500}
 button:disabled{opacity:.4;cursor:default}
 :focus-visible{outline:2px solid var(--hot);outline-offset:2px}
-input[type=text],input[type=number],select,textarea{background:var(--ctl);border:0;border-radius:6px;padding:6px 10px;min-height:40px;font-size:16px;width:100%}
-input[type=range]{width:100%;height:28px;margin:0;accent-color:var(--hot)}
+input[type=text],input[type=number],select,textarea{background:var(--ctl);border:0;border-radius:9px;padding:6px 10px;min-height:40px;font-size:16px;width:100%}
+input[type=range]{--t:20px;-webkit-appearance:none;appearance:none;width:100%;height:32px;margin:0;background:none;cursor:pointer;touch-action:pan-y}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--hot) var(--p,0%),#48484f var(--p,0%))}
+input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:#48484f}input[type=range]::-moz-range-progress{height:6px;border-radius:3px;background:var(--hot)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:var(--t);height:var(--t);margin-top:calc(3px - var(--t)/2);border-radius:50%;background:var(--ink);box-shadow:0 1px 4px #000a}
+input[type=range]::-moz-range-thumb{width:var(--t);height:var(--t);border:0;border-radius:50%;background:var(--ink);box-shadow:0 1px 4px #000a}
 h2{font-size:15px;margin:20px 0 8px}
 p{margin:0 0 8px;color:var(--dim);font-size:14px}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 #app{height:100%;display:grid;grid-template:minmax(0,1fr) auto/minmax(0,1fr) 348px}
-.row{display:flex;flex-wrap:wrap;gap:6px}
+.row{display:flex;flex-wrap:wrap;gap:6px}.row.g{display:grid;grid-template-columns:repeat(var(--n,4),minmax(0,1fr))}.row.g button{padding:6px 2px}
 </style></head><body>
 <div id="app">
 <style>
@@ -32,8 +37,8 @@ p{margin:0 0 8px;color:var(--dim);font-size:14px}
 #view h1{position:absolute;left:16px;top:12px;margin:0;font-size:17px;font-weight:700;pointer-events:none;text-shadow:0 1px 6px #000}
 #tools{position:absolute;left:12px;right:12px;bottom:10px;display:flex;flex-wrap:wrap;gap:6px;justify-content:space-between;pointer-events:none}
 #tools>div{display:flex;gap:4px;flex-wrap:wrap;pointer-events:auto}
-#tools button{background:#26262bdd}#tools button[aria-pressed=true]{background:var(--hot);color:#1a0906}
-#msg{z-index:3;position:absolute;left:50%;top:14px;transform:translateX(-50%);background:var(--ink);color:#141416;padding:6px 14px;border-radius:6px;opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap}
+#tools button{background:#26262be6}#tools button[aria-pressed=true]{background:var(--hot);color:#1a0906}
+#msg{max-width:calc(100vw - 24px);width:max-content;z-index:3;position:absolute;left:50%;top:14px;transform:translateX(-50%);background:var(--ink);color:#141416;padding:6px 14px;border-radius:6px;opacity:0;transition:opacity .2s;pointer-events:none}
 #msg.on{opacity:1}
 #view.split #c{width:42%}
 #plan{position:absolute;inset:0 0 0 42%;background:#fff;color:#17181c;display:flex;flex-direction:column;padding:10px 12px 62px}
@@ -44,39 +49,40 @@ p{margin:0 0 8px;color:var(--dim);font-size:14px}
 </style>
 <main id="view"><canvas id="c" aria-label="3D 舞台"></canvas><h1>舞台寫燈模擬器</h1><div id="load">正在載入 3D 舞台…</div>
 <div id="plan" hidden><div class="row"><input type="text" id="ti" maxlength="30" placeholder="活動名稱" aria-label="活動名稱"><button id="dp" hidden>下載圖片</button><button id="df" hidden>下載 PDF</button></div><div id="sheet"></div></div>
-<div id="tools"><div id="cams"></div><div><button id="pb" aria-pressed="false">站位圖</button><button id="aim" aria-pressed="false">瞄準</button><button id="frz" aria-pressed="false">停格</button><button id="bo" aria-pressed="false">全暗</button><button id="full">投影</button><button id="link" hidden>連手機</button><button id="only" hidden aria-pressed="false">看3D畫面</button></div></div>
+<div id="tools"><span id="cs" role="status" hidden>連線中</span><div id="cams"></div><div><button id="pb" aria-pressed="false">站位圖</button><button id="aim" aria-pressed="false">瞄準</button><button id="frz" aria-pressed="false">停格</button><button id="bo" aria-pressed="false">全暗</button><button id="full">投影</button><button id="link" hidden>連手機</button><button id="only" hidden aria-pressed="false">看3D畫面</button></div></div>
 <style>
 #app.show{grid-template:minmax(0,1fr)/minmax(0,1fr)}#app.show #side,#app.show #deck,#app.show #tools,#app.show h1,#app.show #plan{display:none}#app.show #view #c{width:100%}
 #qr{position:absolute;inset:0;z-index:4;background:#000c;display:grid;place-content:center;justify-items:center;gap:10px;text-align:center;padding:16px}#qr>div{background:#fff;padding:14px;border-radius:8px;line-height:0}#qr svg{width:min(240px,34vh);height:auto}#qr p{color:var(--ink);max-width:26em;margin:0}
-#app.ctl{grid-template:auto minmax(0,1fr) auto/minmax(0,1fr)}#app.ctl #view{height:62px;background:var(--pan)}#app.ctl #view.split{height:50vh;height:50dvh}#app.ctl #c,#app.ctl #cams,#app.ctl #aim,#app.ctl h1{display:none}#app.ctl #side{border-left:0;border-top:1px solid var(--line)}#app.ctl #go{flex:1 0 40%;min-height:56px;order:-1}#app.ctl #deck .bar{flex-wrap:nowrap;overflow-x:auto}
 </style><div id="qr" hidden><p id="qs"></p><div id="qc"></div><p>用手機相機掃描，手機就變成控制台。有這個連結的人都能控制，請不要公開。</p><button id="qx">關閉</button></div>
 <div id="msg" role="status"></div></main>
 <style>
 #side{background:var(--pan);display:flex;flex-direction:column;border-left:1px solid var(--line)}
-#tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:10px 12px;border-bottom:1px solid var(--line)}
+#tabs{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;padding:10px 12px;border-bottom:1px solid var(--line)}
 #tabs button{padding:6px 0}
 #panes{overflow-y:auto;flex:1;padding:12px 16px 20px}
-.sl{display:grid;grid-template-columns:5em 1fr 3.4em;gap:8px;align-items:center;min-height:36px}
+.sl{display:grid;grid-template-columns:4.6em 1fr 3.2em;gap:8px;align-items:center;min-height:36px}
 .sl output{text-align:right;font-variant-numeric:tabular-nums;color:var(--dim)}
 .sw{display:grid;grid-template-columns:repeat(9,1fr);gap:5px;margin:6px 0}
-.sw button,.sw input{min-height:32px;height:32px;padding:0;width:100%;border:0;border-radius:5px}
+.sw button,.sw input{min-height:32px;height:32px;padding:0;width:100%;border:0;border-radius:8px}.sw button[aria-pressed=true]{outline:2px solid var(--ink);outline-offset:2px}
+.sw input::-webkit-color-swatch-wrapper{padding:0}.sw input::-webkit-color-swatch{border:2px dashed #fff9;border-radius:8px}
 .f{display:grid;grid-template-columns:5em 1fr;gap:8px;align-items:center;margin-bottom:6px}
 .step{display:grid;grid-template-columns:1fr 44px 2em 44px;align-items:center;gap:6px;margin-bottom:6px;text-align:center}.step span:first-child{text-align:left}
 </style>
 <aside id="side"><div id="tabs"></div><div id="panes">
+<section data-p="live" hidden><div id="lcue"></div><h2>目前的 cue</h2><div id="ledit"></div></section>
 <section data-p="light">
-<p id="selinfo"></p><div class="row" id="groups"></div>
+<p id="selinfo"></p><div class="row g" id="groups"></div>
 <div id="lc"><h2>亮度與顏色</h2><div id="s1"></div><div class="sw" id="sw"></div>
-<h2 id="dirh">方向</h2><div class="row" id="looks" style="margin-bottom:6px"></div><div id="s2"></div>
+<h2 id="dirh">方向</h2><div class="row g" id="looks" style="margin-bottom:6px"></div><div id="s2"></div>
 <h2>動態效果</h2><div id="fxs"></div><div id="s3"></div>
-<div class="row"><button id="mi" aria-pressed="false">左右鏡像</button><button id="cx" aria-pressed="false">彩虹變色</button><button id="nofx">清掉效果</button></div>
+<div class="row g" style="--n:3"><button id="mi" aria-pressed="false">左右鏡像</button><button id="cx" aria-pressed="false">彩虹變色</button><button id="nofx">清掉效果</button></div>
 <p style="margin-top:10px">頻閃可能誘發光敏感癲癇，給別人看之前先提醒。</p></div>
 </section>
-<section data-p="stage" hidden><h2 style="margin-top:0">選一座舞台</h2><div class="row" id="pre"></div><h2>疊加配備，可複選</h2><div class="row" id="ov"></div><h2>尺寸</h2><div class="f"><label for="shape">形狀</label><select id="shape"><option value="rect">長方形</option><option value="arc">弧形前緣</option></select></div><div id="s4"></div>
+<section data-p="stage" hidden><h2 style="margin-top:0">選一座舞台</h2><div class="row g" style="--n:3" id="pre"></div><h2>疊加配備，可複選</h2><div class="row g" style="--n:2" id="ov"></div><h2>尺寸</h2><div class="f"><label for="shape">形狀</label><select id="shape"><option value="rect">長方形</option><option value="arc">弧形前緣</option></select></div><div id="s4"></div>
 <h2>每排燈數</h2><div id="cnt"></div><h2>空間</h2><div id="s5"></div>
 <h2>畫質</h2><div class="f"><label for="ql">等級</label><select id="ql"><option value="-1">自動</option><option value="0">順暢</option><option value="1">標準</option><option value="2">精緻</option></select></div><h2>存檔</h2><p>寫的內容會自動暫存在這個瀏覽器。寫好後請存成檔案，換電腦或換網址都能再打開。</p><div class="row" style="margin-bottom:6px"><button id="sf" hidden>存成檔案</button><button id="of">開啟檔案</button><input type="file" id="ofi" accept=".json,application/json" hidden></div><div class="row"><button id="exp">複製設定碼</button><button id="imp">貼上設定碼</button><button id="reset">回到範例</button></div>
 <div id="impbox" hidden style="margin-top:8px"><textarea id="code" rows="4" aria-label="設定碼"></textarea><button id="impgo" style="margin-top:6px">載入</button></div></section>
-<section data-p="gear" hidden><div id="s8"></div><p>點一下加到台上，在舞台上直接拖著擺。</p><div class="row" id="add"></div><div id="it" hidden><h2 id="itn"></h2><div class="f"><label for="nm">名稱</label><input type="text" id="nm" maxlength="14"></div><div class="f" id="ab"><label for="ac">動作</label><select id="ac"></select></div><div id="s6"></div><div class="row"><button id="dup">複製一個</button><button id="del">移除</button></div></div></section>
+<section data-p="gear" hidden><div id="s8"></div><p>點一下加到台上，在舞台上直接拖著擺。</p><div class="row g" style="--n:3" id="add"></div><div id="it" hidden><h2 id="itn"></h2><div class="f"><label for="nm">名稱</label><input type="text" id="nm" maxlength="14"></div><div class="f" id="ab"><label for="ac">動作</label><select id="ac"></select></div><div id="s6"></div><div class="row"><button id="dup">複製一個</button><button id="del">移除</button></div></div></section>
 <section data-p="led" hidden><div class="f"><label for="lm">畫面</label><select id="lm"><option value="0">關閉</option><option value="1">流動漸層</option><option value="2">掃描線</option><option value="3">擴散圓環</option><option value="4">節拍方格</option><option value="6">音樂等化器</option><option value="5">我的素材</option></select></div>
 <div class="f"><label for="la">主色</label><input type="color" id="la" style="width:100%;height:40px;border:0;background:none"></div><div class="f"><label for="lb">副色</label><input type="color" id="lb" style="width:100%;height:40px;border:0;background:none"></div><div id="s7"></div>
 <h2>放自己的 VJ 素材</h2><p>圖片或影片都可以，影片會循環靜音播放。素材只留在這次開啟，重新整理後要再選一次。</p><input type="file" id="lf" accept="image/*,video/*" aria-label="選擇素材"></section>
@@ -88,17 +94,47 @@ p{margin:0 0 8px;color:var(--dim);font-size:14px}
 #cues small{font-size:13px;opacity:.75}
 .bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .bar label{font-size:14px;color:var(--dim)}
-#go{background:var(--hot);color:#1a0906;font-weight:700;font-size:18px;padding:6px 28px}
+#go{background:var(--hot);color:#1a0906;font-weight:700;font-size:18px;padding:6px 28px}@media(hover:hover){#go:hover{background:#ff7d6a}}
+#cues i{display:flex;height:4px;border-radius:2px;overflow:hidden;margin-top:4px;background:#0004}#cues i b{flex:1}
 #tl{position:relative;height:30px;background:var(--ctl);border-radius:6px;overflow:hidden;cursor:pointer;flex:1 1 200px}
 #tl i{position:absolute;inset:0 auto 0 0;background:#55555e}#tl b{position:absolute;top:0;bottom:0;width:2px;background:var(--hot)}
 @media(max-width:860px){#app{grid-template:minmax(0,44fr) minmax(0,40fr) auto/minmax(0,1fr)}#side{border-left:0;border-top:1px solid var(--line)}#deck{padding:8px 10px;gap:6px}}
-@media(max-width:600px){#view h1{font-size:15px}#tools button{padding:4px 8px;font-size:14px}.bar{flex-wrap:nowrap;overflow-x:auto;padding:3px}.bar>*{flex:none}#tl{width:220px}}
+@media(max-width:600px){#view h1{font-size:15px}#tools>div{width:100%}#tools button{flex:1 0 auto;padding:4px 6px;font-size:14px}#tools button::before{display:none}.bar{flex-wrap:nowrap;overflow-x:auto;padding:3px}.bar>*{flex:none}#tl{width:220px}}
+@media(pointer:coarse){button,input[type=text],input[type=number],select{min-height:44px}input[type=range]{--t:28px;height:44px}.sl{min-height:48px}.f{margin-bottom:8px}.row{gap:8px}
+.sw{grid-template-columns:repeat(5,1fr);gap:8px;margin:8px 0}.sw button,.sw input{height:44px;min-height:44px}.sw input{grid-column:span 2}.step{grid-template-columns:1fr 56px 2em 56px}}
+#pb,#aim,#frz,#bo,#full,#link,#only,#undo,#prev{display:inline-flex;align-items:center;justify-content:center;gap:6px}
+#pb::before,#aim::before,#frz::before,#bo::before,#full::before,#link::before,#only::before,#undo::before,#prev::before{content:"";flex:none;width:18px;height:18px;background:currentColor;-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat}
+#pb{--i:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Crect x=%224%22 y=%224%22 width=%2216%22 height=%2216%22 rx=%222%22/%3E%3Cpath d=%22M4 15h16M9 9h.01M15 10h.01%22/%3E%3C/svg%3E")}#aim{--i:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Ccircle cx=%2212%22 cy=%2212%22 r=%226%22/%3E%3Cpath d=%22M12 2v5M12 17v5M2 12h5M17 12h5%22/%3E%3C/svg%3E")}#frz{--i:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M9 5v14M15 5v14%22/%3E%3C/svg%3E")}#bo{--i:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Ccircle cx=%2212%22 cy=%2212%22 r=%228%22/%3E%3Cpath d=%22M6.500 6.500l11 11%22/%3E%3C/svg%3E")}#full{--i:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5%22/%3E%3C/svg%3E")}#link{--i:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Crect x=%227%22 y=%222.500%22 width=%2210%22 height=%2219%22 rx=%222%22/%3E%3Cpath d=%22M11 18.500h2%22/%3E%3C/svg%3E")}#only{--i:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M12 3l8 4.500v9L12 21l-8-4.500v-9zM4 7.500l8 4.500 8-4.500M12 12v9%22/%3E%3C/svg%3E")}#undo{--i:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M8 5L4 9l4 4M4 9h10a5 5 0 010 10h-4%22/%3E%3C/svg%3E")}#prev{--i:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M15 5l-7 7 7 7%22/%3E%3C/svg%3E")}
+/* 手機控制台：常用鍵都在拇指碰得到的下緣 */
+#keys{display:none}
+#app.ctl{height:100vh;height:100dvh;grid-template:auto minmax(0,1fr) auto/minmax(0,1fr)}
+#app.ctl #view{height:calc(64px + env(safe-area-inset-top));background:var(--pan)}#app.ctl #view.split{height:58vh;height:58dvh}
+#app.ctl #c,#app.ctl #tools>#cams,#app.ctl #aim,#app.ctl h1{display:none}
+#app.ctl #tools{left:10px;right:10px;bottom:6px;flex-wrap:nowrap;gap:6px}#app.ctl #tools>div{flex:4;width:auto;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px}
+#app.ctl #tools button{flex-direction:column;gap:2px;height:52px;padding:4px 0;font-size:13px;line-height:1.2;background:var(--ctl)}#app.ctl #tools button::before{display:block;width:20px;height:20px}#app.ctl #tools button[aria-pressed=true]{background:var(--ink);color:#141416}
+#cs{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;font-size:13px;line-height:1.2;color:var(--dim);white-space:nowrap}#cs::before{content:"";width:10px;height:10px;border-radius:50%;background:#e8b13a}#cs.ok::before{background:#4fd18b}
+#app.ctl .split #cs{color:#4b4d55}
+#app.ctl #plan{padding:calc(8px + env(safe-area-inset-top)) 10px 66px;left:0}
+#app.ctl #msg{position:fixed;top:calc(130px + env(safe-area-inset-top));box-shadow:0 4px 16px #0009}
+#app.ctl #side{border-left:0;border-top:1px solid var(--line)}#app.ctl #tabs{padding:8px 10px}#app.ctl #tabs button{min-height:46px}#app.ctl #panes{padding:12px 14px 20px;overscroll-behavior:contain}
+#app.ctl #cues{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;overflow:visible;padding:0}
+#app.ctl #cues button{min-width:0;min-height:80px;padding:10px 14px;border-radius:12px;align-content:center}#app.ctl #cues span{font-size:18px;font-weight:700;overflow:hidden;text-overflow:ellipsis}#app.ctl #cues i{height:6px;border-radius:3px;margin-top:7px}
+#app.ctl #cues button[aria-pressed=true]{box-shadow:0 0 0 3px var(--hot)}
+#ledit{display:flex;flex-wrap:wrap;gap:8px;align-items:center}#ledit label{flex:0 0 4.6em}#ledit input{flex:1 0 calc(100% - 6em)}#ledit button{flex:1}
+#app.ctl #deck{padding:8px 10px calc(10px + env(safe-area-inset-bottom));gap:8px}#app.ctl .bar{flex-wrap:wrap;overflow:visible;padding:0;gap:8px}
+#app.ctl .bar button{flex:1 0 auto;min-height:50px}#app.ctl .bar #rec,#app.ctl .bar #upd{flex:1 1 0;overflow:hidden}
+#app.ctl[data-tab=live] #b1,#app.ctl:not([data-tab=live]) #b2,#app.ctl .split~#deck #b1{display:none}
+#app.ctl #upd::after,#app.ctl #go::after{content:attr(data-n);display:block;overflow:hidden;text-overflow:ellipsis;font-size:13px;font-weight:500;line-height:1.3;opacity:.8}#app.ctl #upd{line-height:1.3}
+#app.ctl #keys{display:grid;grid-template-columns:minmax(76px,1fr) minmax(0,2.6fr) minmax(76px,1fr);gap:8px}#app.ctl #keys button{min-height:72px;border-radius:14px;font-size:15px;line-height:1.2;padding:6px}
+#app.ctl #prev,#app.ctl #bo{flex-direction:column;gap:5px}#app.ctl #prev::before,#app.ctl #bo::before{width:22px;height:22px}#app.ctl #keys #go{font-size:26px}
+@media(orientation:landscape) and (max-height:520px){#app.ctl{grid-template:auto minmax(0,1fr)/minmax(0,1fr) 312px}#app.ctl #deck{grid-area:1/2/3/3;align-content:end;border-top:0;border-left:1px solid var(--line);padding-right:calc(10px + env(safe-area-inset-right))}#app.ctl #side,#app.ctl #tools{padding-left:env(safe-area-inset-left)}#app.ctl #keys button{min-height:96px}#app.ctl #view.split{grid-row:1/3;height:100vh;height:100dvh}#app.ctl .split~#side{display:none}}
 </style>
 <footer id="deck">
 <div id="cues"></div>
-<div class="bar"><button id="prev">上一個</button><button id="go">GO</button><button id="rec">記錄新 cue</button><button id="upd">更新這個 cue</button><button id="rm">刪除</button><button id="undo">復原</button>
+<div class="bar" id="b1"><button id="prev">上一個</button><button id="go">GO</button><button id="rec">記錄新 cue</button><button id="upd">更新這個 cue</button><button id="rm">刪除</button><button id="undo">復原</button>
 <label for="cn">名稱</label><input type="text" id="cn" maxlength="20" style="width:9em"><label for="cf">漸變秒數</label><input type="number" id="cf" min="0" max="30" step="0.1" style="width:5em"></div>
-<div class="bar"><label for="bpm">BPM</label><input type="number" id="bpm" min="40" max="220" style="width:5em"><button id="tap">跟拍點擊</button><button id="kick" aria-pressed="false">節拍聲</button><button id="auto" aria-pressed="false">每8拍換 cue</button><button id="pick">載入音樂</button><input type="file" id="mf" accept="audio/*" hidden><button id="play" hidden>播放</button><button id="arm" aria-pressed="false" hidden>錄製換燈時間</button><div id="tl" hidden><i></i><span></span></div></div>
+<div class="bar" id="b2"><label for="bpm">BPM</label><input type="number" id="bpm" min="40" max="220" style="width:5em"><button id="tap">跟拍點擊</button><button id="kick" aria-pressed="false">節拍聲</button><button id="auto" aria-pressed="false">每8拍換 cue</button><button id="pick">載入音樂</button><input type="file" id="mf" accept="audio/*" hidden><button id="play" hidden>播放</button><button id="arm" aria-pressed="false" hidden>錄製換燈時間</button><div id="tl" hidden><i></i><span></span></div></div>
+<div id="keys"></div>
 </footer></div>
 <script src="./peerjs.min.js"></script><script src="./qrcode.js"></script>
 <script type="module">
@@ -349,10 +385,10 @@ function refresh(){build();stageUI();lightUI();ledUI();cueUI();$('bpm').value=D.
 
 /* ---------- 介面 ---------- */
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),press=(b,v)=>b.setAttribute('aria-pressed',!!v);
-function slider(box,id,name,a,b,st,unit,get,set){const w=document.createElement('div');w.className='sl';w.innerHTML=`<label for="${id}">${name}</label><input type="range" id="${id}" min="${a}" max="${b}" step="${st}"><output></output>`;$(box).append(w);const[,i,o]=w.children,show=()=>o.textContent=(+(+i.value).toFixed(2))+unit;i.oninput=()=>{set(+i.value);show();touch()};return()=>{const v=get();if(v!=null)i.value=v;show()}}
-let tab='light';const TABS={light:'燈光',stage:'舞台',gear:'樂器',led:'LED 牆'};
-$('tabs').innerHTML=Object.entries(TABS).map(([k,n])=>`<button data-t="${k}">${n}</button>`).join('');
-const tabTo=t=>{tab=t;for(const b of $('tabs').children)press(b,b.dataset.t==t);for(const s of document.querySelectorAll('[data-p]'))s.hidden=s.dataset.p!=t};
+function slider(box,id,name,a,b,st,unit,get,set){const w=document.createElement('div');w.className='sl';w.innerHTML=`<label for="${id}">${name}</label><input type="range" id="${id}" min="${a}" max="${b}" step="${st}"><output></output>`;$(box).append(w);const[,i,o]=w.children,show=()=>{o.textContent=(+(+i.value).toFixed(2))+unit;i.style.setProperty('--p',(i.value-a)/(b-a)*100+'%')};i.oninput=()=>{set(+i.value);show();touch()};return()=>{const v=get();if(v!=null)i.value=v;show()}}
+let tab='light';const TABS={live:'演出',light:'燈光',stage:'舞台',gear:'樂器',led:'LED 牆'};
+$('tabs').innerHTML=Object.entries(TABS).map(([k,n])=>`<button data-t="${k}"${k=='live'?' hidden':''}>${n}</button>`).join('');
+const tabTo=t=>{tab=t;$('app').dataset.tab=t;for(const b of $('tabs').children)press(b,b.dataset.t==t);for(const s of document.querySelectorAll('[data-p]'))s.hidden=s.dataset.p!=t};
 $('tabs').onclick=e=>e.target.dataset.t&&tabTo(e.target.dataset.t);
 const first=()=>{const f=FX.find(f=>f.on&&sel.has(f.id));return f&&D.live[f.id]},setA=(k,v)=>{for(const id of sel)D.live[id][k]=v};
 const A=(b,k,n,s,u)=>slider(b,'a-'+k,n,R[k][0],R[k][1],s,u,()=>first()?.[k],v=>setA(k,v));
@@ -363,7 +399,8 @@ const ovl=()=>{for(const b of $('groups').children)if(b.dataset.g=='aud')b.hidde
 $('groups').onclick=e=>{const g=e.target.dataset.g;if(!g)return;const a=inG(g),all=a.length&&a.every(i=>sel.has(i));if(e.shiftKey)a.forEach(i=>all?sel.delete(i):sel.add(i));else sel=new Set(all&&sel.size==a.length?[]:a);lightUI()};
 const COL=['#ffffff','#ffd9b0','#ff9a2e','#ff2a20','#ff4fa8','#b13cff','#3457ff','#38d6ff'];
 $('sw').innerHTML=COL.map((c,i)=>`<button data-c="${c}" style="background:${c}" aria-label="${['白','暖白','橘','紅','粉紅','紫','藍','青'][i]}"></button>`).join('')+'<input type="color" id="cc" aria-label="自訂顏色">';
-$('sw').onclick=e=>{if(e.target.dataset.c){setA('c',e.target.dataset.c);setA('cx',0);lightUI();touch()}};$('cc').oninput=e=>{setA('c',e.target.value);setA('cx',0);touch()};
+$('sw').onclick=e=>{if(e.target.dataset.c){setA('c',e.target.dataset.c);setA('cx',0);lightUI();touch()}};$('cc').oninput=e=>{setA('c',e.target.value);setA('cx',0);swUI(first());touch()};
+const swUI=s=>{for(const b of $('sw').querySelectorAll('button'))press(b,s&&!s.cx&&b.dataset.c==s.c)};
 const LK={直打:{p:0,t:0,f:0},扇形:{p:0,t:22,f:36},交叉:{p:0,t:10,f:-32},打觀眾:{p:0,t:52,f:14}};
 $('looks').innerHTML=Object.keys(LK).map(k=>`<button>${k}</button>`).join('');$('looks').onclick=e=>{const l=LK[e.target.textContent];if(l){for(const k in l)setA(k,l[k]);lightUI();touch()}};
 const seg=(k,n,o)=>`<div class="f"><label for="x-${k}">${n}</label><select id="x-${k}">${o.map(([v,t])=>`<option value="${v}">${t}</option>`).join('')}</select></div>`;
@@ -371,7 +408,7 @@ $('fxs').innerHTML=seg('dm','明暗',[[0,'不動'],[1,'追逐'],[2,'呼吸']])+s
 for(const k of['dm','mv','rt','gb'])$('x-'+k).onchange=e=>{setA(k,+e.target.value);touch()};
 for(const k of['mi','cx'])$(k).onclick=()=>{setA(k,first()?.[k]?0:1);lightUI();touch()};
 $('nofx').onclick=()=>{for(const k of['dm','mv','st','cx','mi'])setA(k,0);lightUI();touch()};
-function lightUI(){ovl();const s=first(),n=FX.filter(f=>f.on&&sel.has(f.id)).length;$('selinfo').textContent=n?`已選${n}顆燈，調好後按「記錄新 cue」`:'選一排燈，或直接點舞台上的燈。按住 Shift 可多選。';$('lc').hidden=!s;for(const b of $('groups').children){const a=inG(b.dataset.g);press(b,a.length&&a.every(i=>sel.has(i)))}if(!s)return;const nb=!FX.some(f=>f.on&&!f.tube&&sel.has(f.id));for(const i of['dirh','looks','s2'])$(i).hidden=nb;LS.forEach(f=>f());$('cc').value=s.c;for(const k of['dm','mv','rt','gb'])$('x-'+k).value=s[k];press($('mi'),s.mi);press($('cx'),s.cx)}
+function lightUI(){ovl();const s=first(),n=FX.filter(f=>f.on&&sel.has(f.id)).length;$('selinfo').textContent=n?`已選${n}顆燈，調好後按「記錄新 cue」`:'選一排燈，或直接點舞台上的燈。按住 Shift 可多選。';$('lc').hidden=!s;for(const b of $('groups').children){const a=inG(b.dataset.g);press(b,a.length&&a.every(i=>sel.has(i)))}if(!s)return;const nb=!FX.some(f=>f.on&&!f.tube&&sel.has(f.id));for(const i of['dirh','looks','s2'])$(i).hidden=nb;LS.forEach(f=>f());$('cc').value=s.c;swUI(s);for(const k of['dm','mv','rt','gb'])$('x-'+k).value=s[k];press($('mi'),s.mi);press($('cx'),s.cx)}
 const ST=(b,k,n,a,z,s,u)=>slider(b,'g-'+k,n,a,z,s,u,()=>D.stage[k],v=>{resize(k,v);build()});
 const SS=[slider('s8','g-mo','樂手動作',0,100,1,'%',()=>D.stage.mo,v=>{D.stage.mo=v}),ST('s4','w','寬',8,24,.5,'m'),ST('s4','d','深',6,14,.5,'m'),ST('s4','h','燈架高',5,11,.5,'m'),ST('s5','haze','煙霧',0,100,1,'%'),ST('s5','house','環境光',0,100,1,'%')],SL=[ST('s7','lw','牆寬占比',20,95,1,'%'),slider('s7','l-v','亮度',0,100,1,'%',()=>D.led.v,v=>D.led.v=v)];
 const PRE={large:['大型戶外',{shape:'arc',w:18,d:10,h:7.5,lw:66,tw:1,imag:1,aud:1,b:1},{back:8,mid:8,front:6,floor:8,aud:8,bld:6,bar:8}],small:['小型場地',{shape:'rect',w:8,d:6,h:5,lw:70,tw:0,imag:0,aud:0,b:0},{back:5,mid:4,front:3,floor:4,aud:4,bld:2,bar:4}],blank:['空舞台',{shape:'rect',w:12,d:8,h:6.4,lw:70,tw:0,imag:0,aud:0,b:0},{}]};
@@ -397,13 +434,18 @@ let lurl;$('lf').onchange=e=>{const f=e.target.files[0];if(!f)return;const old=l
 
 /* ---------- Cue ---------- */
 const idx=()=>D.cues.findIndex(c=>c.id===D.cur);
-function cueUI(){$('cues').innerHTML=D.cues.map((c,i)=>`<button data-i="${i}" aria-pressed="${c.id===D.cur}"><span>${i+1}　${esc(c.n)||'未命名'}</span><small>${c.fade?c.fade+'秒漸變':'直接切'}</small></button>`).join('');const c=D.cues[idx()];$('cn').value=c.n;$('cf').value=c.fade;$('rm').disabled=D.cues.length<2;const b=$('cues').children[idx()],q=$('cues');if(b.offsetLeft-q.offsetLeft<q.scrollLeft||b.offsetLeft-q.offsetLeft+b.offsetWidth>q.scrollLeft+q.clientWidth)q.scrollLeft=b.offsetLeft-q.offsetLeft-60;marks()}
+// cue 上的色條：這個 cue 最亮的三種顏色
+const cueC=c=>{const m={};for(const f of FX){const l=f.on&&c.s[f.id];if(l&&l.i>0)m[l.c]=(m[l.c]||0)+l.i}return Object.keys(m).sort((a,b)=>m[b]-m[a]).slice(0,3)};
+const cueN=i=>`${i+1} ${D.cues[i].n||'未命名'}`;
+function cueUI(){$('cues').innerHTML=D.cues.map((c,i)=>`<button data-i="${i}" aria-pressed="${c.id===D.cur}"><span>${i+1}　${esc(c.n)||'未命名'}</span><small>${c.fade?c.fade+'秒漸變':'直接切'}</small><i>${cueC(c).map(k=>`<b style="background:${esc(k)}"></b>`).join('')}</i></button>`).join('');const c=D.cues[idx()];$('cn').value=c.n;$('cf').value=c.fade;$('rm').disabled=D.cues.length<2;$('go').dataset.n='下一個 '+cueN((idx()+1)%D.cues.length);$('upd').dataset.n=cueN(idx());const b=$('cues').children[idx()],q=$('cues');if(b.offsetLeft-q.offsetLeft<q.scrollLeft||b.offsetLeft-q.offsetLeft+b.offsetWidth>q.scrollLeft+q.clientWidth)q.scrollLeft=b.offsetLeft-q.offsetLeft-60;if(tab=='live')b.scrollIntoView({block:'nearest'});marks()}
 function goTo(i,auto){if(ht)commit();if(!rx)flush();const w=D.cues[idx()];if(!auto&&w&&(JSON.stringify(D.live)!==JSON.stringify(w.s)||JSON.stringify(D.led)!==JSON.stringify(w.led))){hist.push(last);$('undo').disabled=false;if(!rx)say('剛才的調整沒存進 cue，按復原可以找回')}const c=D.cues[(i+D.cues.length)%D.cues.length];from=FX.map(f=>({...f.out}));ledFrom={...D.led};D.live=clone(c.s);D.led={...c.led};D.cur=c.id;fadeT=0;fadeL=c.fade;
  if(!auto&&armed&&mu&&!mu.paused){D.tc=D.tc.filter(e=>Math.abs(e.t-mu.currentTime)>.15);D.tc.push({t:mu.currentTime,id:c.id});D.tc.sort((a,b)=>a.t-b.t)}still();if(!rx)tx({go:c.id,bk:black});cueUI();lightUI();ledUI()}
 $('cues').onclick=e=>{const b=e.target.closest('button');if(b)goTo(+b.dataset.i)};
-$('go').onclick=()=>goTo(idx()+1);$('prev').onclick=()=>goTo(idx()-1);
-$('rec').onclick=()=>{if(D.cues.length>=99)return say('最多99個 cue');const c={id:Math.random().toString(36).slice(2,9),n:'新 cue',fade:1,led:{...D.led},s:clone(D.live)};D.cues.splice(idx()+1,0,c);D.cur=c.id;cueUI();commit();$('cn').select();say('已記錄，可以直接改名稱')};
-$('upd').onclick=()=>{const c=D.cues[idx()];c.s=clone(D.live);c.led={...D.led};commit();say(`已更新「${c.n}」`)};
+// 手機控制台按下就觸發，不等手指放開
+const fast=(b,f)=>{let at=-1e4;b.onpointerdown=e=>{if(!remote||e.button)return;at=e.timeStamp;navigator.vibrate?.(12);f()};b.onclick=e=>{if(e.detail&&at>0){at=-1e4;return}f()}};
+fast($('go'),()=>goTo(idx()+1));$('prev').onclick=()=>goTo(idx()-1);
+$('rec').onclick=()=>{if(D.cues.length>=99)return say('最多99個 cue');const c={id:Math.random().toString(36).slice(2,9),n:'新 cue',fade:1,led:{...D.led},s:clone(D.live)};D.cues.splice(idx()+1,0,c);D.cur=c.id;cueUI();commit();if($('app').classList.contains('ctl'))return say('已記錄，到「演出」可以改名稱');$('cn').select();say('已記錄，可以直接改名稱')};
+$('upd').onclick=()=>{const c=D.cues[idx()];c.s=clone(D.live);c.led={...D.led};cueUI();commit();say(`已更新「${c.n}」`)};
 $('rm').onclick=()=>{const i=idx();if(D.cues.length<2)return;const id=D.cues[i].id;D.cues.splice(i,1);D.tc=D.tc.filter(e=>e.id!==id);D.cur=D.cues[Math.min(i,D.cues.length-1)].id;const c=D.cues[idx()];D.live=clone(c.s);D.led={...c.led};cueUI();lightUI();ledUI();commit();say('已刪除，按復原可以找回')};
 $('undo').onclick=undo;
 $('cn').onchange=e=>{D.cues[idx()].n=e.target.value;cueUI();commit()};$('cf').onchange=e=>{D.cues[idx()].fade=num(e.target.value,0,30,1);cueUI();commit()};
@@ -426,7 +468,7 @@ $('tl').onclick=e=>{const r=$('tl').getBoundingClientRect();if(mu?.duration)mu.c
 function marks(){if(mu?.duration)$('tl').children[1].innerHTML=D.tc.map(e=>`<b style="left:${e.t/mu.duration*100}%"></b>`).join('')}
 $('cams').innerHTML=Object.keys(CAM).map(k=>`<button>${k}</button>`).join('');$('cams').onclick=e=>CAM[e.target.textContent]&&camTo(e.target.textContent);
 $('aim').onclick=()=>{aim=!aim;press($('aim'),aim);if(aim){tabTo('light');say(sel.size?'在舞台上拖曳，選到的燈會跟著打過去':'先選要瞄準的燈')}};
-$('frz').onclick=()=>{frozen=!frozen;press($('frz'),frozen);tx({fz:frozen})};$('bo').onclick=()=>{black=!black;press($('bo'),black);tx({bk:black})};
+$('frz').onclick=()=>{frozen=!frozen;press($('frz'),frozen);tx({fz:frozen})};fast($('bo'),()=>{black=!black;press($('bo'),black);tx({bk:black})});
 $('exp').onclick=async()=>{const j=JSON.stringify(D);try{await navigator.clipboard.writeText(j);say('設定碼已複製')}catch{$('impbox').hidden=false;$('code').value=j;$('code').select();say('請手動複製下面的設定碼')}};
 $('imp').onclick=()=>{$('impbox').hidden=false;$('code').value='';$('code').focus()};
 const loadDoc=(t,bad)=>{let d;try{d=norm(JSON.parse(t))}catch{}if(!d)return say(bad);if(ht)commit();D=d;from=null;refresh();commit();$('impbox').hidden=true;say('已載入，按復原可以回到剛才的內容')};
@@ -516,7 +558,7 @@ const pack=all=>{const{cues,tc,...o}=D,j=JSON.stringify([cues,tc]);if(all||j!==s
 function flush(){if(!dirty)return;dirty=false;if(conns.size)tx(pack())}
 setInterval(flush,90);setInterval(()=>{if(!remote)tx({beat,clock})},1500);
 function take(m,c){if(!m||typeof m!='object')return;rx=true;try{
- if(m.doc){const d=norm({...D,...m.doc});if(d){const g=o=>JSON.stringify([o.stage,o.cnt,o.items]),q=o=>JSON.stringify([o.cues.map(c=>[c.id,c.n,c.fade]),o.tc,o.cur]),a=g(D)!==g(d),b=q(D)!==q(d);clearTimeout(ht);ht=0;D=d;if(m.doc.cues)sentC=JSON.stringify([D.cues,D.tc]);if(a){build();stageUI()}if(b)cueUI();lightUI();ledUI();if(document.activeElement!==$('bpm'))$('bpm').value=D.bpm;still()}}
+ if(m.doc){const d=norm({...D,...m.doc});if(d){const g=o=>JSON.stringify([o.stage,o.cnt,o.items]),q=o=>JSON.stringify([o.cues.map(c=>[c.id,c.n,c.fade,cueC(c)]),o.tc,o.cur]),a=g(D)!==g(d),b=q(D)!==q(d);clearTimeout(ht);ht=0;D=d;if(m.doc.cues)sentC=JSON.stringify([D.cues,D.tc]);if(a){build();stageUI()}if(b)cueUI();lightUI();ledUI();if(document.activeElement!==$('bpm'))$('bpm').value=D.bpm;still()}}
  if(m.go){const i=D.cues.findIndex(c=>c.id===m.go);if(i>=0)goTo(i,0)}
  if('bk'in m){black=!!m.bk;press($('bo'),black)}if('fz'in m){frozen=!!m.fz;press($('frz'),frozen)}
  if(Number.isFinite(m.beat)&&Math.abs(m.beat-beat)>.06)beat=m.beat;if(Number.isFinite(m.clock))clock=m.clock;
@@ -532,11 +574,14 @@ function host(){let id;try{id=localStorage.getItem('stage-light-peer')}catch{}if
  mate.on('disconnected',()=>setTimeout(()=>{if(!mate.destroyed)mate.reconnect()},2000));
  mate.on('error',e=>{if(e.type=='unavailable-id'){id=rid();mate.destroy();open()}else if(!conns.size)$('qs').textContent='連線服務暫時連不上，請檢查網路後再試'})};open()}
 $('link').onclick=()=>{$('qr').hidden=false;if(!mate){$('qs').textContent='正在準備連線';host()}else qstat()};$('qx').onclick=()=>$('qr').hidden=true;
-const ctl=v=>{$('app').classList.toggle('ctl',v);press($('only'),!v);sizeK=''};
+// 控制台模式把按鈕搬到新位置，離開時放回原位
+const MOVE=[['cues','lcue'],[$('cn').previousElementSibling,'ledit'],['cn','ledit'],[$('cf').previousElementSibling,'ledit'],['cf','ledit'],['rm','ledit'],['prev','keys'],['go','keys'],['bo','keys'],['undo',$('frz').parentNode]].map(([e,t])=>{e=e.id==null?$(e):e;const h=document.createComment('');e.before(h);return[e,t.id==null?$(t):t,h]});
+const ctl=v=>{$('app').classList.toggle('ctl',v);for(const[e,t,h]of MOVE)v?t.append(e):h.after(e);$('tabs').firstChild.hidden=!v;$('cs').hidden=!v;$('only').textContent=v?'3D 畫面':'回控制台';if(v)tabTo(planOn?'gear':'live');else if(tab=='live')tabTo('light');cueUI();sizeK=''};
+let wl;const awake=()=>{if(!document.hidden&&(!wl||wl.released))navigator.wakeLock?.request('screen').then(l=>wl=l,()=>{})};
 function join(id){remote=true;auto=0;for(const i of['link','full','pick','kick','auto'])$(i).hidden=true;$('only').hidden=false;$('only').onclick=()=>ctl(!$('app').classList.contains('ctl'));ctl(true);
- let c,at=0;const st=s=>say(s),go=()=>{if(c?.open)return;const n=performance.now();if(n-at<12000)return;at=n;if(!mate||mate.destroyed){mate=new Peer(PO);mate.on('open',dial);mate.on('error',e=>{if(e.type=='peer-unavailable')st('電腦那邊還沒按「連手機」')})}else if(mate.disconnected)mate.reconnect();else dial()};
- const dial=()=>{c?.close();c=mate.connect(id,{reliable:true});const me=c;me.on('open',()=>{conns.clear();conns.add(me);st('已連上電腦')});me.on('data',m=>take(m,me));const bye=()=>{if(conns.delete(me))st('連線中斷，正在重連')};me.on('close',bye);me.on('iceStateChanged',s=>{if(s=='failed'||s=='disconnected'){bye();me.close();at=0}})};
- go();setInterval(go,1500);document.addEventListener('visibilitychange',()=>{if(!document.hidden){at=0;go()}})}
+ let c,at=-1e5;awake();addEventListener('pointerup',awake);document.addEventListener('visibilitychange',awake);const st=(s,ok)=>{say(s);$('cs').textContent=ok?'已連線':'重連中';$('cs').classList.toggle('ok',!!ok)},go=()=>{if(c?.open)return;const n=performance.now();if(n-at<12000)return;at=n;if(!mate||mate.destroyed){mate=new Peer(PO);mate.on('open',dial);mate.on('error',e=>{if(e.type=='peer-unavailable')st('電腦那邊還沒按「連手機」')})}else if(mate.disconnected)mate.reconnect();else dial()};
+ const dial=()=>{c?.close();c=mate.connect(id,{reliable:true});const me=c;me.on('open',()=>{conns.clear();conns.add(me);st('已連上電腦',1)});me.on('data',m=>take(m,me));const bye=()=>{if(conns.delete(me))st('連線中斷，正在重連')};me.on('close',bye);me.on('iceStateChanged',s=>{if(s=='failed'||s=='disconnected'){bye();me.close();at=-1e5}})};
+ go();setInterval(go,1500);document.addEventListener('visibilitychange',()=>{if(!document.hidden){at=-1e5;go()}})}
 if(self.Peer&&self.qrcode)$('link').hidden=false;
 /* ---------- 迴圈 ---------- */
 let sizeK='';function size(){const w=cv.clientWidth,h=cv.clientHeight,k=[w,h,dpr]+'';if(k===sizeK||!w||!h)return;sizeK=k;ren.setPixelRatio(dpr);ren.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
