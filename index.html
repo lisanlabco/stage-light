@@ -75,7 +75,7 @@ p{margin:0 0 8px;color:var(--dim);font-size:14px}
 <h2>每排燈數</h2><div id="cnt"></div><h2>空間</h2><div id="s5"></div>
 <h2>畫質</h2><div class="f"><label for="ql">等級</label><select id="ql"><option value="-1">自動</option><option value="0">順暢</option><option value="1">標準</option><option value="2">精緻</option></select></div><h2>存檔</h2><p>寫的內容會自動暫存在這個瀏覽器。寫好後請存成檔案，換電腦或換網址都能再打開。</p><div class="row" style="margin-bottom:6px"><button id="sf" hidden>存成檔案</button><button id="of">開啟檔案</button><input type="file" id="ofi" accept=".json,application/json" hidden></div><div class="row"><button id="exp">複製設定碼</button><button id="imp">貼上設定碼</button><button id="reset">回到範例</button></div>
 <div id="impbox" hidden style="margin-top:8px"><textarea id="code" rows="4" aria-label="設定碼"></textarea><button id="impgo" style="margin-top:6px">載入</button></div></section>
-<section data-p="gear" hidden><p>點一下加到台上，在舞台上直接拖著擺。</p><div class="row" id="add"></div><div id="it" hidden><h2 id="itn"></h2><div class="f"><label for="nm">名稱</label><input type="text" id="nm" maxlength="14"></div><div id="s6"></div><div class="row"><button id="dup">複製一個</button><button id="del">移除</button></div></div></section>
+<section data-p="gear" hidden><div id="s8"></div><p>點一下加到台上，在舞台上直接拖著擺。</p><div class="row" id="add"></div><div id="it" hidden><h2 id="itn"></h2><div class="f"><label for="nm">名稱</label><input type="text" id="nm" maxlength="14"></div><div class="f" id="ab"><label for="ac">動作</label><select id="ac"></select></div><div id="s6"></div><div class="row"><button id="dup">複製一個</button><button id="del">移除</button></div></div></section>
 <section data-p="led" hidden><div class="f"><label for="lm">畫面</label><select id="lm"><option value="0">關閉</option><option value="1">流動漸層</option><option value="2">掃描線</option><option value="3">擴散圓環</option><option value="4">節拍方格</option><option value="6">音樂等化器</option><option value="5">我的素材</option></select></div>
 <div class="f"><label for="la">主色</label><input type="color" id="la" style="width:100%;height:40px;border:0;background:none"></div><div class="f"><label for="lb">副色</label><input type="color" id="lb" style="width:100%;height:40px;border:0;background:none"></div><div id="s7"></div>
 <h2>放自己的 VJ 素材</h2><p>圖片或影片都可以，影片會循環靜音播放。素材只留在這次開啟，重新整理後要再選一次。</p><input type="file" id="lf" accept="image/*,video/*" aria-label="選擇素材"></section>
@@ -130,9 +130,9 @@ const R={i:[0,100],p:[-90,90],t:[-90,90],z:[1.5,30],f:[-70,70],st:[0,10],dm:[0,2
 const nS=s=>Object.fromEntries(IDS.map(id=>{const a=s?.[id]||BASE[id.slice(0,-1)],o={c:hex(a.c,'#ffffff')};for(const k in R)o[k]=num(a[k],...R[k],DEF[k]);return[id,o]}));
 const nL=l=>({m:num(l?.m,0,6,1)|0,a:hex(l?.a,'#23d3ee'),b:hex(l?.b,'#e0318c'),v:num(l?.v,0,100,80)});
 function norm(d){const e=sample();if(!d||!Array.isArray(d.cues)||!d.cues.length)return null;const g=d.stage||{};
- const o={v:1,bpm:num(d.bpm,40,220,124),stage:{shape:g.shape=='arc'?'arc':'rect',w:num(g.w,8,24,14),d:num(g.d,6,14,9),h:num(g.h,5,11,7),lw:num(g.lw,20,95,62),haze:num(g.haze,0,100,65),house:num(g.house,0,100,12),tw:num(g.tw,0,1,1)|0,imag:num(g.imag,0,1,1)|0,aud:num(g.aud,0,1,0)|0,b:num(g.b,0,1,g.shape=='tee'?1:0)|0},title:String(d.title??'').slice(0,30),
+ const o={v:1,bpm:num(d.bpm,40,220,124),stage:{shape:g.shape=='arc'?'arc':'rect',w:num(g.w,8,24,14),d:num(g.d,6,14,9),h:num(g.h,5,11,7),lw:num(g.lw,20,95,62),haze:num(g.haze,0,100,65),house:num(g.house,0,100,12),tw:num(g.tw,0,1,1)|0,imag:num(g.imag,0,1,1)|0,aud:num(g.aud,0,1,0)|0,b:num(g.b,0,1,g.shape=='tee'?1:0)|0,mo:num(g.mo,0,100,70)},title:String(d.title??'').slice(0,30),
  cnt:Object.fromEntries(G.map(([k])=>[k,num(d.cnt?.[k],0,MAX,e.cnt[k])|0])),
- items:(Array.isArray(d.items)?d.items:[]).filter(i=>i&&KIT[i.k]).slice(0,60).map(i=>({k:i.k,x:num(i.x,-13,13,0),z:num(i.z,-8,18,0),r:num(i.r,-180,180,0),n:String(i.n??'').slice(0,14)})),
+ items:(Array.isArray(d.items)?d.items:[]).filter(i=>i&&KIT[i.k]).slice(0,60).map(i=>({k:i.k,x:num(i.x,-13,13,0),z:num(i.z,-8,18,0),r:num(i.r,-180,180,0),n:String(i.n??'').slice(0,14),a:ACT[i.a]?i.a:''})),
  cues:d.cues.slice(0,99).map((c,n)=>({id:String(c.id||n).replace(/\W/g,'')+'',n:String(c.n??'').slice(0,20),fade:num(c.fade,0,30,1),led:nL(c.led),s:nS(c.s)}))};
  o.tc=(Array.isArray(d.tc)?d.tc:[]).map(e=>({t:num(e.t,0,36000,0),id:String(e.id)})).filter(e=>o.cues.some(c=>c.id===e.id)).sort((a,b)=>a.t-b.t);
  o.live=d.live?nS(d.live):clone(o.cues[0].s);o.led=nL(d.led||o.cues[0].led);o.cur=o.cues.some(c=>c.id===d.cur)?d.cur:o.cues[0].id;return o}
@@ -143,7 +143,7 @@ const dk='#3a3a40',mt2='#a9a9b2',H=Math.PI/2;
 const cab=(w,h,c)=>[B(w,h,.4,0,h/2,0,'#2b2b2f'),B(w*.88,h*.8,.02,0,h*.46,.21,c),B(w,.26,.36,0,h+.14,0,'#4a4048'),B(w*.8,.06,.01,0,h+.14,.19,'#c9b48a')];
 const gt=c=>[C(.19,.19,.05,0,.42,0,c,[H,0,0]),C(.15,.15,.05,0,.63,0,c,[H,0,0]),B(.15,.2,.02,0,.52,.03,'#f1ede4'),B(.05,.62,.03,0,1.02,.02,'#c49a62'),B(.09,.17,.03,0,1.4,.02,c),B(.03,.5,.03,-.12,.22,-.08,dk,[.3,0,-.4]),B(.03,.5,.03,.12,.22,-.08,dk,[.3,0,.4])];
 const KIT={
- drum:['爵士鼓',[B(2.6,.3,2.2,0,.15,0,'#36363c'),C(.32,.32,.45,0,.65,.35,'#c23a34',[H,0,0]),C(.29,.29,.02,0,.65,.59,'#eee8dc',[H,0,0]),C(.17,.17,.24,-.24,1.08,.25,'#c23a34',[.3,0,0]),C(.18,.18,.26,.24,1.08,.25,'#c23a34',[.3,0,0]),C(.24,.24,.42,.72,.72,-.1,'#c23a34'),C(.19,.19,.15,-.6,.88,-.1,'#e6e2da'),...[[-.85,1.12,.15],[-.62,1.55,.4],[.8,1.5,.4]].flatMap(([x,y,z])=>[C(.24,.24,.015,x,y,z,'#d9b24c',[.15,0,0]),C(.015,.015,y-.3,x,(y+.3)/2,z,mt2)]),C(.2,.2,.08,0,.82,-.6,dk),B(.44,.6,.26,0,1.2,-.6,'#54505c'),S(.13,0,1.66,-.6,'#c79a7c')]],
+ drum:['爵士鼓',[B(2.6,.3,2.2,0,.15,0,'#36363c'),C(.32,.32,.45,0,.65,.35,'#c23a34',[H,0,0]),C(.29,.29,.02,0,.65,.59,'#eee8dc',[H,0,0]),C(.17,.17,.24,-.24,1.08,.25,'#c23a34',[.3,0,0]),C(.18,.18,.26,.24,1.08,.25,'#c23a34',[.3,0,0]),C(.24,.24,.42,.72,.72,-.1,'#c23a34'),C(.19,.19,.15,-.6,.88,-.1,'#e6e2da'),...[[-.85,1.12,.15],[-.62,1.55,.4],[.8,1.5,.4]].flatMap(([x,y,z])=>[C(.24,.24,.015,x,y,z,'#d9b24c',[.15,0,0]),C(.015,.015,y-.3,x,(y+.3)/2,z,mt2)]),C(.2,.2,.08,0,.82,-.6,dk)]],
  gtr:['吉他音箱',cab(.76,.76,'#6e6256')],bass:['貝斯音箱',cab(.66,1.2,'#4e5560')],
  keys:['鍵盤',[B(1.35,.1,.36,0,.95,0,'#44444b'),B(1.25,.02,.16,0,1.01,.07,'#f0ece4'),B(.05,1.15,.05,-.35,.48,0,mt2,[0,0,.6]),B(.05,1.15,.05,.35,.48,0,mt2,[0,0,-.6])]],
  combo:['Combo 音箱',[B(.56,.5,.3,0,.27,0,'#33333a',[-.2,0,0]),B(.48,.36,.02,0,.25,.16,'#8a7f70',[-.2,0,0]),B(.48,.05,.02,0,.48,.11,'#c9b48a',[-.2,0,0])]],
@@ -154,6 +154,7 @@ const KIT={
  dj:['DJ 台',[B(2,1,.7,0,.5,0,'#33333a'),B(.5,.08,.42,-.62,1.04,0,'#55555e'),B(.5,.08,.42,.62,1.04,0,'#55555e'),B(.4,.1,.42,0,1.05,0,'#777781'),C(.15,.15,.02,-.62,1.09,.02,mt2),C(.15,.15,.02,.62,1.09,.02,mt2)]],
  pa:['喇叭',[B(.8,1,.7,0,.5,0,'#2f2f34'),B(.6,1,.5,0,1.5,0,'#38383e'),B(.5,.86,.02,0,1.5,.26,'#62626a'),B(.68,.8,.02,0,.5,.36,'#55555c')]],
  riser:['小平台',[B(2,.4,1.6,0,.2,0,'#3c3c42')]]};
+const ACT={sing:'唱歌',gtr:'彈吉他',bass:'彈貝斯',keys:'彈鍵盤',dj:'DJ',idle:'跟拍',still:'站著不動'};
 function merge(parts){const P=[],N=[],K=[],m=new T.Matrix4(),q=new T.Quaternion(),e=new T.Euler();
  for(const[k,s,p,c,r]of parts){let g=k=='t'?new T.CylinderGeometry(...s,6,1,true):k=='b'?new T.BoxGeometry(...s):k=='c'?new T.CylinderGeometry(...s,20):new T.SphereGeometry(s[0],18,12);
   q.setFromEuler(e.set(...(r||[0,0,0])));g=g.toNonIndexed().applyMatrix4(m.compose(new T.Vector3(...p),q,new T.Vector3(1,1,1)));
@@ -168,7 +169,7 @@ const sc=new T.Scene(),cam=new T.PerspectiveCamera(42,1,.1,200),N32=IDS.length,N
 const shRT=new T.WebGLRenderTarget(3072,1536);shRT.depthTexture=new T.DepthTexture(3072,1536,T.UnsignedIntType);shRT.depthTexture.compareFunction=T.LessEqualCompare;shRT.depthTexture.minFilter=shRT.depthTexture.magFilter=T.LinearFilter;
 const ledRT=new T.WebGLRenderTarget(256,128,{generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter,depthBuffer:false});
 const U={lp:{value:IDS.map(()=>new T.Vector4())},ld:{value:IDS.map(()=>new T.Vector4(0,-1,0,1))},lc:{value:IDS.map(()=>new T.Vector3())},amb:{value:.1},led:{value:new T.Vector3()},ledz:{value:-5},time:{value:0},haze:{value:.6},sh:{value:shRT.depthTexture},shon:{value:1},sg:{value:SA.map(a=>new T.Vector2(Math.cos(a),Math.sin(a)))},ledt:{value:ledRT.texture},ledb:{value:new T.Vector4()}};
-const litMat=(gloss,grid,ex=36)=>new T.ShaderMaterial({uniforms:U,vertexColors:true,defines:{GL:gloss.toFixed(2),EX:ex.toFixed(1),TF:TF.toFixed(2),GR:grid?1:0},side:T.DoubleSide,
+const litMat=(gloss,grid,ex=36,ns=0)=>new T.ShaderMaterial({uniforms:U,vertexColors:true,defines:{GL:gloss.toFixed(2),EX:ex.toFixed(1),TF:TF.toFixed(2),GR:grid?1:0,NS:ns},side:T.DoubleSide,
  vertexShader:`varying vec3 P,N,K;void main(){vec4 w=modelMatrix*vec4(position,1.);P=w.xyz;N=normalize(mat3(modelMatrix)*normal);K=color;gl_Position=projectionMatrix*viewMatrix*w;}`,
  fragmentShader:`uniform vec4 lp[${NL}];uniform vec4 ld[${NL}];uniform vec3 lc[${NL}];uniform highp sampler2DShadow sh;uniform float shon;uniform vec2 sg[4];uniform sampler2D ledt;uniform vec4 ledb;uniform float amb,ledz;uniform vec3 led;varying vec3 P,N,K;
  float shd(int i,vec3 p){int g=i/8;vec3 a=p-lp[i].xyz;float c=sg[g].x,s=sg[g].y,y=c*a.y+s*a.z,d=s*a.y-c*a.z;if(d<.35)return 1.;vec2 u=vec2(a.x,y)/d/TF;if(max(abs(u.x),abs(u.y))>.97)return 1.;return texture(sh,vec3((vec2(float(i-g*8),float(g))+.5+.5*u)/vec2(8.,4.),(40./39.7)*(1.-.3/(d-.05))));}
@@ -176,14 +177,14 @@ const litMat=(gloss,grid,ex=36)=>new T.ShaderMaterial({uniforms:U,vertexColors:t
  for(int i=0;i<${NL};i++){if(lc[i].x+lc[i].y+lc[i].z<.002)continue;vec3 l=P-lp[i].xyz;float r=length(l);l/=r;float c=dot(l,ld[i].xyz),o=smoothstep(ld[i].w,mix(ld[i].w,1.,.45),c);if(o<=0.)continue;
  if(lp[i].w>.5){vec3 D=ld[i].xyz,r1=normalize(cross(D,vec3(0.,.02,1.))),u1=cross(r1,D);float w=ld[i].w;vec2 q=vec2(dot(l,r1),dot(l,u1))/max(c,.01)*w/sqrt(1.-w*w);float R=length(q),A=atan(q.y,q.x),m;
  if(lp[i].w<1.5)m=max(smoothstep(.07,-.07,abs(R-.5)-.24*abs(cos(3.*A))),smoothstep(.13,.09,R));else if(lp[i].w<2.5)m=smoothstep(.36,.27,length(fract(q*2.2+.5)-.5));else m=smoothstep(.1,.18,abs(fract(q.x*2.2)-.5));o*=mix(.05,1.5,m);}
- if(shon>.5&&i<32)o*=mix(.06,1.,shd(i,P+n*.05));
+ if(NS==0&&shon>.5&&i<32)o*=mix(.06,1.,shd(i,P+n*.05));
  vec3 e=lc[i]*o*9./(3.+r*r*.12);d+=e*(max(dot(n,-l),0.)*.9+.06);s+=e*pow(max(dot(n,normalize(V-l)),0.),EX)*GL;}
  float z=max(P.z-ledz,.2);d+=led*(.35+.65*max(-n.z,n.y*.7))*1.6/(1.+z*z*.09);
  vec3 k=K,rf=vec3(0.);if(GR==1&&n.y>.9){vec2 g=abs(fract(P.xz/2.)-.5);k*=(.86+.28*fract(sin(dot(floor(P.xz/2.),vec2(12.99,78.23)))*43758.5))*(1.-.35*smoothstep(.49,.498,max(g.x,g.y)));
  vec3 rr=reflect(-V,n);if(rr.z<-.02){float t=(ledz+.12-P.z)/rr.z;vec2 uv=((P+rr*t).xy-ledb.xy)/ledb.zw+.5,b=smoothstep(vec2(-.07),vec2(.07),uv)*smoothstep(vec2(1.07),vec2(.93),uv);if(t>0.)rf=pow(textureLod(ledt,clamp(uv,0.,1.),1.+t*.32).rgb,vec3(2.2))*b.x*b.y*(.07+.8*pow(1.-max(dot(n,V),0.),2.5));}}
  s+=(led*.5+amb*.25)*pow(1.-max(dot(n,V),0.),3.)*GL;
  vec3 c=1.-exp(-(k*d+s+rf));gl_FragColor=vec4(pow(c,vec3(.4545)),1.);}`});
-const mDull=litMat(.04),mLit=litMat(.4),mFloor=litMat(.7,1,70),mMetal=litMat(1.5,0,18);
+const mDull=litMat(.04),mLit=litMat(.4),mFloor=litMat(.7,1,70),mMetal=litMat(1.5,0,18),mAct=litMat(.35,0,24,1);
 const beamGeo=(()=>{const g=new T.CylinderGeometry(1,1,1,40,10,true);g.translate(0,-.5,0);return g})();
 const beamMat=()=>new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide,uniforms:{col:{value:new T.Vector3()},tan:{value:.1},gb:{value:0},len:{value:22},time:U.time,haze:U.haze},
  vertexShader:`uniform float tan,len;varying float h;varying vec2 q;varying vec3 P,N;void main(){q=position.xz;h=-position.y;float r=.09+h*len*tan;vec3 p=vec3(position.x*r,-h*len,position.z*r);vec4 w=modelMatrix*vec4(p,1.);P=w.xyz;N=normalize(mat3(modelMatrix)*normalize(vec3(position.x,tan,position.z)));gl_Position=projectionMatrix*viewMatrix*w;}`,
@@ -223,7 +224,7 @@ const led=new T.Mesh(new T.PlaneGeometry(1,1),new T.ShaderMaterial({uniforms:led
  else if(m==6){float k=floor(q.x*44.),y=abs(floor(q.y*26.)-12.5)/13.;int i=int(abs(k-21.5));vec2 g=abs(fract(vec2(q.x*44.,q.y*26.))-.5);x=step(y,eq[i])*step(max(g.x,g.y),.38);c=b*.1+mix(a,b,y*y)*x*1.15;}
  else if(m==5&&has>.5){vec2 u=q-.5;if(ma>asp)u.x*=asp/ma;else u.y*=ma/asp;c=texture2D(map,u+.5).rgb;}
  vec2 d=abs(fract(q*vec2(110.*asp,110.))-.5);c*=1.12-.5*smoothstep(.3,.5,max(d.x,d.y));gl_FragColor=vec4(pow(c*v,vec3(m==5?1.:.62)),1.);}`}));sc.add(led);
-let showing=false,shD=1,D,sel=new Set(),selItem=-1,rig=[],itemM=[];
+let shL=[],showing=false,shD=1,D,sel=new Set(),selItem=-1,rig=[],itemM=[];
 const drop=a=>{for(const m of a){sc.remove(m);m.geometry.dispose()}a.length=0},put=(a,g,m)=>{const o=new T.Mesh(g,m);sc.add(o);a.push(o);return o};
 function truss(a,b){const v=new T.Vector3().subVectors(b,a),n=Math.max(2,Math.round(v.length()/.55)),l=v.length(),out=[],s=.15;
  for(const[x,z]of[[-s,-s],[s,-s],[-s,s],[s,s]])out.push(B(.045,l,.045,x,l/2,z,'#8d8d96'));
@@ -260,7 +261,33 @@ function build(){drop(rig);const{w,d,h,shape,lw,tw,b}=D.stage,x=w/2,z=d/2,s=new 
 function limits(){const{w,d,b}=D.stage,z=d/2;for(const i of D.items){const c=[],add=(x0,x1,z0,z1)=>{const x=clamp(i.x,x0,x1),q=clamp(i.z,z0,z1);c.push([Math.hypot(x-i.x,q-i.z),x,q])};const X=clamp(i.x,-w/2+.4,w/2-.4);add(-w/2+.4,w/2-.4,-z+.7,z-.3+bulge(X)*.85);if(b){add(-1,1,z-1,z+6);add(-2.6,2.6,z+6.1,z+9.3)}c.sort((a,b)=>a[0]-b[0]);[,i.x,i.z]=c[0]}}
 function resize(k,v){const s=D.stage,o=s[k];if(k=='w'||k=='d')for(const i of D.items){if(i.z>s.d/2+2.3){if(k=='d')i.z+=(v-o)/2}else i[k=='w'?'x':'z']*=v/o}s[k]=v}
 const kitG={};
-const gI=new T.Group();sc.add(gI);function items(){shD=1;for(const m of itemM)gI.remove(m);itemM=D.items.map((it,i)=>{const m=new T.Mesh(kitG[it.k]??=merge(KIT[it.k][1]),mLit);m.position.set(it.x,0,it.z);m.rotation.y=it.r*Math.PI/180;m.userData.i=i;gI.add(m);return m});if(selItem>=D.items.length)selItem=-1;itemUI();planUI()}
+/* 樂手：髖部為原點的關節人偶，角度用弧度，面向 +z */
+const SK='#c79a7c',PG={};
+const pg=(k,f)=>PG[k]??=merge(f());
+const held=(k,c)=>PG[k]??=merge([...gt(c).slice(0,4),B(.09,.17,.03,0,1.4,.02,c)]).translate(0,-.52,0).rotateZ(-1.18).translate(-.08,.13,.21);
+function actor(n,sit){const top=['#6a6472','#8a3f46','#3f5a78','#4d6a58','#7a6a4c'][n%5],M=g=>new T.Mesh(g,mAct),G3=()=>new T.Group(),o=G3(),hip=G3();o.add(hip);
+ const tor=M(pg('t'+top,()=>[C(.205,.155,.5,0,.27,0,top),C(.155,.16,.12,0,0,0,'#34343c'),S(.085,-.2,.47,0,top),S(.085,.2,.47,0,top),C(.05,.055,.1,0,.56,0,SK)])),head=M(pg('h'+n%3,()=>[S(.115,0,.15,.01,SK),S(.122,0,.175,-.022,['#2c2422','#5a3a26','#1e1e24'][n%3]),S(.018,0,.14,.122,SK)]));head.position.y=.58;tor.add(head);hip.add(tor);
+ const limb=(p,x,y,g1,g2,l)=>{const a=M(g1),b=M(g2);a.position.set(x,y,0);b.position.y=-l;a.add(b);p.add(a);return[a,b]};
+ const th=pg('th',()=>[C(.088,.07,.44,0,-.21,0,'#34343c')]),sh=pg('sh',()=>[C(.068,.055,.4,0,-.2,0,'#34343c'),B(.1,.07,.24,0,-.405,.05,'#e6e2da')]),ua=pg('u'+top,()=>[C(.058,.046,.28,0,-.13,0,top)]),
+ fa=pg('fa',()=>[C(.042,.034,.25,0,-.12,0,SK),S(.046,0,-.27,0,SK)]),fs=pg('fs',()=>[C(.042,.034,.25,0,-.12,0,SK),S(.046,0,-.27,0,SK),C(.009,.012,.4,0,-.36,.12,'#d9b98a',[-.95,0,0])]),fm=pg('fm',()=>[C(.042,.034,.25,0,-.12,0,SK),S(.046,0,-.27,0,SK),C(.018,.014,.17,0,-.3,.05,'#2c2c32',[1.2,0,0]),S(.032,0,-.33,-.04,'#c8c8d0')]);
+ const u=o.userData.j={hip,tor,head,L:[limb(hip,-.1,-.02,th,sh,.42),limb(hip,.1,-.02,th,sh,.42)],R:limb(tor,-.25,.45,ua,sit?fs:fa,.27),A:limb(tor,.25,.45,ua,sit?fs:fa,.27),fa,fm,g:M(held('hg','#d0392f'))};u.g.visible=false;tor.add(u.g);return o}
+function role(it){if(it.a)return it.a;const n=it.n||'';for(const[k,x]of[['sing',/唱|vocal/i],['gtr',/吉他|guitar/i],['bass',/貝斯|bass/i],['keys',/鍵盤|鋼琴|key/i],['dj',/dj/i]])if(x.test(n))return k;let b='idle',m=1.7;for(const q of D.items){const k={mic:'sing',keys:'keys',dj:'dj'}[q.k];if(!k)continue;const d=Math.hypot(q.x-it.x,q.z-it.z);if(d<m){m=d;b=k}}return b}
+const P2=Math.PI*2,sm=x=>{x=Math.min(1,Math.max(0,x));return x*x*(3-2*x)};
+function pose(o,ro,n){const j=o.userData.j,A=ro=='still'?0:D.stage.mo/70,b=beat,v=.75+(n*37%10)/20,pu=.5+.5*Math.cos(P2*b),sw=Math.sin(P2*(b/4+n*.21)),sl=Math.sin(P2*(b/16+n*.37)),sit=ro=='drum',[R1,R2]=j.R,[A1,A2]=j.A;
+ const dr=sit?0:.012+Math.min(.16,.055*A*v*pu*(ro=='keys'||ro=='dj'?.6:1)),kn=Math.acos(1-dr/.84);
+ j.hip.position.set(sit?0:.035*A*sw*v,(sit?.9:.885)-dr,0);j.hip.rotation.set(0,ro=='keys'||sit?0:.16*A*sl,0);
+ j.L.forEach(([a,c],i)=>{const q=i?1:-1;if(sit){const k=i?0:.12*A*Math.max(0,Math.cos(P2*b));a.rotation.set(-1.25-k,0,q*.3);c.rotation.x=1.2+k*.6}else{const st=ro=='gtr'||ro=='bass'?.13:.05;a.rotation.set(-kn-(i?st:-st)*.8,0,q*(st+.02)-j.hip.position.x*.9);c.rotation.x=2*kn}});
+ j.tor.rotation.set(.04+.06*A*pu,.07*A*sw,-.045*A*sw);j.head.rotation.set((ro=='sing'?-.08:.1)+.2*A*v*pu,.22*A*sl,.06*A*sw);
+ const arm=(a,c,x,y,z,e)=>{a.rotation.set(x,y,z);c.rotation.x=e};
+ const g=ro=='gtr'||ro=='bass';j.g.visible=g;j.g.scale.setScalar(g?1:.01);if(g){j.g.geometry=ro=='gtr'?held('hg','#d0392f'):held('hb','#5a7fd8');const s=Math.sin(P2*b*(ro=='gtr'?2:1));arm(R1,R2,-.25,.5,-.28,-1.2+.24*A*s);R1.rotation.x+=.05*A*s;arm(A1,A2,-.62,-.1,.5+.06*A*sl,-1.35-.12*A*sl);j.g.rotation.z=.04*A*sw}
+ else if(ro=='sing'){const up=A?sm((Math.sin(P2*b/32+n)-.1)*2.2)*Math.min(1,A):0;arm(R1,R2,-1.0,.45,-.1,-1.98);arm(A1,A2,-.25-2.35*up+.12*A*sw*(1+up),0,.22+.28*up+.12*A*sw*up,-.55+.35*up)}
+ else if(ro=='keys'){const k=Math.sin(P2*b*2),l=Math.sin(P2*b+1);arm(R1,R2,-.52+.05*A*k,.12+.12*A*sl,-.1,-.98-.13*A*k);arm(A1,A2,-.52+.05*A*l,-.12+.12*A*sl,.1,-.98+.13*A*l)}
+ else if(ro=='dj'){const up=A?sm(Math.sin(P2*b/32)*2.5)*Math.min(1,A):0;arm(R1,R2,-.5,.1,-.1,-.95+.1*A*Math.sin(P2*b/2));arm(A1,A2,-.5-2.1*up+.25*A*up*pu,0,.12,-.95+.55*up)}
+ else if(sit){const h=x=>Math.max(0,Math.cos(P2*x))**2,k=Math.min(1.3,A),a=1-h(b*2),c=1-h(b/2+.5);arm(R1,R2,-.62-.12*k*a,-.35,-.1,-.62-.42*k*a);arm(A1,A2,-.5-.42*k*c,.25,.1,-.6-.75*k*c)}
+ else arm(R1,R2,-.12-.18*A*sw,0,-.12,-.35-.25*A*pu),arm(A1,A2,-.12+.18*A*sw,0,.12,-.35-.25*A*pu);
+ if(R2.geometry!==j.fa&&!sit||ro=='sing')R2.geometry=ro=='sing'?j.fm:j.fa}
+const acts=()=>itemM.forEach((m,i)=>{const p=m.userData.p;if(p)pose(p,m.userData.d?'drum':role(D.items[i]),i)});
+const gI=new T.Group();sc.add(gI);function items(){shD=1;for(const m of itemM)gI.remove(m);itemM=D.items.map((it,i)=>{let m;if(it.k=='person'){m=new T.Group();m.add(m.userData.p=actor(i))}else{m=new T.Mesh(kitG[it.k]??=merge(KIT[it.k][1]),mLit);if(it.k=='drum'){const p=m.userData.p=actor(i,1);p.position.z=-.62;m.userData.d=1;m.add(p)}}m.position.set(it.x,0,it.z);m.rotation.y=it.r*Math.PI/180;m.userData.i=i;gI.add(m);return m});shL=[];for(const m of itemM)m.traverse(o=>{if(o.isMesh)shL.push([o,o.material])});acts();if(selItem>=D.items.length)selItem=-1;itemUI();planUI()}
 const box=new T.BoxHelper(new T.Mesh(new T.BoxGeometry()));box.material.color.setRGB(1,.415,.333,T.LinearSRGBColorSpace);box.layers.set(1);sc.add(box);
 
 /* ---------- 燈光運算 ---------- */
@@ -299,7 +326,7 @@ function doAim(e){const p=floorAt(e);if(!p)return;p.x=clamp(p.x,-20,20);p.z=clam
 cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);if(pts.size>1){drag=null;pin=0;return}ct=null;
  if(aim){if(!sel.size)return say('先選要瞄準的燈');drag={k:'aim'};return doAim(e)}
  const f=pickFx(e);if(f){tabTo('light');if(e.shiftKey){sel.has(f.id)?sel.delete(f.id):sel.add(f.id)}else sel=new Set([f.id]);lightUI();return}
- cast(e);const h=ray.intersectObjects(itemM)[0];if(h){selItem=h.object.userData.i;tabTo('gear');itemUI();const p=floorAt(e),i=D.items[selItem];if(p)drag={k:'item',dx:i.x-p.x,dz:i.z-p.z};return}
+ cast(e);const h=ray.intersectObjects(itemM)[0];if(h){let o=h.object;while(o.userData.i===undefined)o=o.parent;selItem=o.userData.i;tabTo('gear');itemUI();const p=floorAt(e),i=D.items[selItem];if(p)drag={k:'item',dx:i.x-p.x,dz:i.z-p.z};return}
  drag={k:'orbit'}});
 cv.addEventListener('pointermove',e=>{const o=pts.get(e.pointerId);if(!o)return;const dx=e.clientX-o[0],dy=e.clientY-o[1];pts.set(e.pointerId,[e.clientX,e.clientY]);
  if(pts.size==2){const[a,b]=[...pts.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pin)co.r=clamp(co.r*pin/d,4,80);pin=d;return}
@@ -344,7 +371,7 @@ for(const k of['mi','cx'])$(k).onclick=()=>{setA(k,first()?.[k]?0:1);lightUI();t
 $('nofx').onclick=()=>{for(const k of['dm','mv','st','cx','mi'])setA(k,0);lightUI();touch()};
 function lightUI(){ovl();const s=first(),n=FX.filter(f=>f.on&&sel.has(f.id)).length;$('selinfo').textContent=n?`已選${n}顆燈，調好後按「記錄新 cue」`:'選一排燈，或直接點舞台上的燈。按住 Shift 可多選。';$('lc').hidden=!s;for(const b of $('groups').children){const a=inG(b.dataset.g);press(b,a.length&&a.every(i=>sel.has(i)))}if(!s)return;const nb=!FX.some(f=>f.on&&!f.tube&&sel.has(f.id));for(const i of['dirh','looks','s2'])$(i).hidden=nb;LS.forEach(f=>f());$('cc').value=s.c;for(const k of['dm','mv','rt','gb'])$('x-'+k).value=s[k];press($('mi'),s.mi);press($('cx'),s.cx)}
 const ST=(b,k,n,a,z,s,u)=>slider(b,'g-'+k,n,a,z,s,u,()=>D.stage[k],v=>{resize(k,v);build()});
-const SS=[ST('s4','w','寬',8,24,.5,'m'),ST('s4','d','深',6,14,.5,'m'),ST('s4','h','燈架高',5,11,.5,'m'),ST('s5','haze','煙霧',0,100,1,'%'),ST('s5','house','環境光',0,100,1,'%')],SL=[ST('s7','lw','牆寬占比',20,95,1,'%'),slider('s7','l-v','亮度',0,100,1,'%',()=>D.led.v,v=>D.led.v=v)];
+const SS=[slider('s8','g-mo','樂手動作',0,100,1,'%',()=>D.stage.mo,v=>{D.stage.mo=v}),ST('s4','w','寬',8,24,.5,'m'),ST('s4','d','深',6,14,.5,'m'),ST('s4','h','燈架高',5,11,.5,'m'),ST('s5','haze','煙霧',0,100,1,'%'),ST('s5','house','環境光',0,100,1,'%')],SL=[ST('s7','lw','牆寬占比',20,95,1,'%'),slider('s7','l-v','亮度',0,100,1,'%',()=>D.led.v,v=>D.led.v=v)];
 const PRE={large:['大型戶外',{shape:'arc',w:18,d:10,h:7.5,lw:66,tw:1,imag:1,aud:1,b:1},{back:8,mid:8,front:6,floor:8,aud:8,bld:6,bar:8}],small:['小型場地',{shape:'rect',w:8,d:6,h:5,lw:70,tw:0,imag:0,aud:0,b:0},{back:5,mid:4,front:3,floor:4,aud:4,bld:2,bar:4}],blank:['空舞台',{shape:'rect',w:12,d:8,h:6.4,lw:70,tw:0,imag:0,aud:0,b:0},{}]};
 $('pre').innerHTML=Object.entries(PRE).map(([k,v])=>`<button data-k="${k}">${v[0]}</button>`).join('');
 $('pre').onclick=e=>{const k=e.target.dataset.k;if(!k)return;const[n,g,c]=PRE[k];if(k!='blank'&&!D.items.length){D.items=band();D.stage.w=16;D.stage.d=10}resize('w',g.w);resize('d',g.d);Object.assign(D.stage,g);Object.assign(D.cnt,c);if(k=='blank')D.items=[];refresh();camTo('觀眾席');commit();say(`已換成${n}，按復原可以回到原本的舞台`)};
@@ -356,9 +383,10 @@ $('cnt').onclick=e=>{const{k,d}=e.target.dataset;if(k){D.cnt[k]=clamp(D.cnt[k]+ 
 function stageUI(){for(const b of $('ov').children)press(b,D.stage[b.dataset.k]);$('ti').value=D.title;SS.forEach(f=>f());$('shape').value=D.stage.shape;for(const[k]of G)$('n-'+k).textContent=D.cnt[k]}
 $('add').innerHTML=Object.entries(KIT).map(([k,v])=>`<button data-k="${k}">${v[0]}</button>`).join('');
 $('add').onclick=e=>{const k=e.target.dataset.k;if(!k)return;if(D.items.length>=60)return say('最多放60件');D.items.push({k,x:(D.items.length%5-2)*.9,z:1.6,r:0,n:''});selItem=D.items.length-1;limits();items();touch()};
+$('ac').innerHTML='<option value="">自動判斷</option>'+Object.entries(ACT).map(([k,n])=>`<option value="${k}">${n}</option>`).join('');$('ac').onchange=e=>{D.items[selItem].a=e.target.value;touch()};
 $('nm').oninput=e=>{D.items[selItem].n=e.target.value;planUI();touch()};$('ti').oninput=e=>{D.title=e.target.value;touch()};
 const SI=slider('s6','it-r','旋轉',-180,180,5,'°',()=>D.items[selItem]?.r,v=>{D.items[selItem].r=v;itemM[selItem].rotation.y=v*Math.PI/180;shD=1;planUI()});
-function itemUI(){const i=D.items[selItem];$('it').hidden=!i;if(i){$('itn').textContent=`${selItem+1}　${KIT[i.k][0]}`;$('nm').value=i.n||'';SI()}}
+function itemUI(){const i=D.items[selItem];$('it').hidden=!i;if(i){$('itn').textContent=`${selItem+1}　${KIT[i.k][0]}`;$('nm').value=i.n||'';$('ab').hidden=i.k!='person';$('ac').value=i.a||'';SI()}}
 $('dup').onclick=()=>{const i=D.items[selItem];D.items.push({...i,x:i.x+.8});selItem=D.items.length-1;limits();items();touch()};const delItem=()=>{D.items.splice(selItem,1);selItem=-1;items();touch()};$('del').onclick=delItem;
 function ledUI(){$('lm').value=D.led.m;$('la').value=D.led.a;$('lb').value=D.led.b;SL.forEach(f=>f())}
 $('lm').onchange=e=>{D.led.m=+e.target.value;if(D.led.m==5&&!ledU.has.value)say('在下面選一個圖片或影片');touch()};for(const k of['a','b'])$('l'+k).oninput=e=>{D.led[k]=e.target.value;touch()};
@@ -450,17 +478,20 @@ function imagR(){const n=Math.floor(beat/16);if(n!==shot){shot=n;const p=D.items
  imag.forEach(m=>m.visible=false);ren.setRenderTarget(imagT);ren.render(sc,imagC);ren.setRenderTarget(null);imag.forEach(m=>m.visible=true)}
 
 /* ---------- 陰影、泛光 ---------- */
-// 燈的位置不動，所以每顆燈的陰影圖只在器材或舞台改變時重畫
+// 燈的位置不動，所以每顆燈的陰影圖在器材或舞台改變時整批重畫
 const shC=new T.PerspectiveCamera(2*Math.atan(TF)*180/Math.PI,1,.3,40),shM=new T.MeshBasicMaterial({side:T.DoubleSide});
-function shadows(){shD=0;for(const m of itemM)m.material=shM;ren.setRenderTarget(shRT);shRT.scissorTest=false;ren.clear();ren.autoClear=false;shRT.scissorTest=true;
- for(let k=0;k<32;k++){const f=FX[k];if(!f.on)continue;const x=k%8*384,y=(k>>3)*384;shRT.viewport.set(x,y,384,384);shRT.scissor.set(x,y,384,384);ren.setRenderTarget(shRT);shC.position.copy(f.pos);shC.rotation.x=SA[k>>3];shC.updateMatrixWorld();ren.render(gI,shC)}
- shRT.viewport.set(0,0,3072,1536);shRT.scissorTest=false;ren.setRenderTarget(null);ren.autoClear=true;for(const m of itemM)m.material=mLit}
+const tiles=[...Array(32).keys()];let shN=0;
+function shadows(list){for(const e of shL)e[0].material=shM;ren.autoClear=false;shRT.scissorTest=true;
+ for(const k of list){const f=FX[k],x=k%8*384,y=(k>>3)*384;shRT.viewport.set(x,y,384,384);shRT.scissor.set(x,y,384,384);ren.setRenderTarget(shRT);ren.clear();if(!f.on)continue;shC.position.copy(f.pos);shC.rotation.x=SA[k>>3];shC.updateMatrixWorld();ren.render(gI,shC)}
+ shRT.scissorTest=false;ren.setRenderTarget(null);ren.autoClear=true;for(const e of shL)e[0].material=e[1]}
 const oc=new T.OrthographicCamera(-.5,.5,.5,-.5,-1,1),qs=new T.Scene(),qm=new T.Mesh(new T.PlaneGeometry(1,1));qm.frustumCulled=false;qs.add(qm);
 const pass=(m,t)=>{qm.material=m;ren.setRenderTarget(t);ren.render(qs,oc)},qv='varying vec2 q;void main(){q=uv;gl_Position=vec4(position.xy*2.,0.,1.);}',fs=(u,f)=>new T.ShaderMaterial({uniforms:u,vertexShader:qv,fragmentShader:'varying vec2 q;uniform sampler2D t,u;uniform vec2 d;'+f,depthTest:false,depthWrite:false});
 let sRT,bA,bB;const mB=fs({t:{value:null},d:{value:new T.Vector2()}},'void main(){vec3 c=vec3(0.);for(int i=0;i<4;i++){vec2 o=vec2(i%2,i/2)-.5;vec3 x=texture2D(t,q+o*d*2.).rgb;c+=x*smoothstep(.5,1.,max(x.r,max(x.g,x.b)));}gl_FragColor=vec4(c*.25,1.);}'),
  mG=fs({t:{value:null},d:{value:new T.Vector2()}},'void main(){vec3 c=texture2D(t,q).rgb*.16;for(int i=1;i<7;i++){float w=.14*exp(-float(i*i)*.055);c+=(texture2D(t,q+d*float(i)*1.5).rgb+texture2D(t,q-d*float(i)*1.5).rgb)*w;}gl_FragColor=vec4(c,1.);}'),
  mC=fs({t:{value:null},u:{value:null}},'void main(){vec3 a=texture2D(t,q).rgb,b=texture2D(u,q).rgb*.62;vec2 p=q-.5;gl_FragColor=vec4((a+b*(1.-a*.6))*(1.-dot(p,p)*.45),1.);}');
-function draw(){if(!cv.clientWidth)return;if(shD&&q>0&&(!drag&&!pd||fnum%3==0))shadows();U.shon.value=q>0?1:0;pass(led.material,ledRT);ren.setRenderTarget(null);if(D.stage.imag&&fnum%(q?3:6)==0)imagR();fnum++;
+function draw(){if(!cv.clientWidth)return;if(q>0){if(shD&&(!drag&&!pd||fnum%3==0)){shD=0;shadows(tiles)}
+  // 樂手會動，每格輪流更新幾顆亮著的燈
+  else if(!frozen&&D.stage.mo&&itemM.some(m=>m.userData.p)){const l=tiles.filter(k=>FX[k].on&&U.lc.value[k].length()>.01),c=Math.min(l.length,q>1?5:2);if(c)shadows([...Array(c)].map((_,i)=>l[(shN+i)%l.length]));shN+=c}}U.shon.value=q>0?1:0;pass(led.material,ledRT);ren.setRenderTarget(null);if(D.stage.imag&&fnum%(q?3:6)==0)imagR();fnum++;
  if(q>0){const w=Math.floor(cv.width),h=Math.floor(cv.height);if(!sRT||sRT.width!==w||sRT.height!==h){for(const t of[sRT,bA,bB])t?.dispose();sRT=new T.WebGLRenderTarget(w,h,{samples:4});const a=Math.max(1,w>>2),b=Math.max(1,h>>2);bA=new T.WebGLRenderTarget(a,b,{depthBuffer:false});bB=new T.WebGLRenderTarget(a,b,{depthBuffer:false})}
   ren.setRenderTarget(sRT);ren.render(sc,cam);mB.uniforms.t.value=sRT.texture;mB.uniforms.d.value.set(1/w,1/h);pass(mB,bA);
   for(const k of[1,2.4]){mG.uniforms.t.value=bA.texture;mG.uniforms.d.value.set(k/bA.width,0);pass(mG,bB);mG.uniforms.t.value=bB.texture;mG.uniforms.d.value.set(0,k/bA.height);pass(mG,bA)}
@@ -507,7 +538,7 @@ function frame(t){const raw=(t-pt)/1000;pt=t;const dt=Math.min(.1,Math.max(0,raw
  if(raw<.2){slow+=raw;if(++nf==60){if(ql<0&&slow/60>.03){if(dpr>1)dpr=1;else if(q){q=0}else dpr=Math.max(.7,dpr-.15)}slow=nf=0}}
  if(!frozen){const b0=beat;beat+=dt*D.bpm/60;clock+=dt;U.time.value+=dt;if(kick){const a=Math.floor(b0*2),b=Math.floor(beat*2);if(b>a)thump(b%2)}if(auto&&beat>=autoAt){autoAt=Math.floor(beat)+8;goTo(idx()+1,1)}}
  if(mu?.duration){$('tl').children[0].style.width=mu.currentTime/mu.duration*100+'%';if(!mu.paused&&!armed&&D.tc.length){const i=D.tc.findLastIndex(e=>e.t<=mu.currentTime);if(i>=0&&i!==tcAt){tcAt=i;goTo(D.cues.findIndex(c=>c.id===D.tc[i].id),1)}}}
- camera(dt);lights(dt);const m=itemM[selItem];box.visible=!!m&&tab=='gear'&&!showing;if(box.visible)box.setFromObject(m);draw()}
+ camera(dt);lights(dt);if(!frozen||shD)acts();const m=itemM[selItem];box.visible=!!m&&tab=='gear'&&!showing;if(box.visible)box.setFromObject(m);draw()}
 function start(d){let o;try{o=norm(d?.cues?d:JSON.parse(localStorage.getItem(KEY)))}catch{}const fresh=!o;D=o||norm(sample());if(fresh){const c=D.cues[3];D.live=clone(c.s);D.led={...c.led};D.cur=c.id}
  press($('frz'),frozen);sel=new Set(IDS.filter(i=>i.startsWith('back')));tabTo('light');refresh();size();camTo('觀眾席',1);still();$('load').remove();ren.setAnimationLoop(frame);const m=/^#r=(sl[a-z0-9]{12})$/.exec(location.hash);if(m&&self.Peer)join(m[1]);addEventListener('hashchange',()=>{if(location.hash.startsWith('#r='))location.reload()})}
 const hot=window.claude?.hot;hot?.snapshot?.(()=>D);if(hot?.ready)hot.ready(start);else start(hot?.data);
