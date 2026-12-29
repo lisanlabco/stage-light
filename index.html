@@ -82,7 +82,7 @@ p{margin:0 0 8px;color:var(--dim);font-size:14px}
 <h2>每排燈數</h2><div id="cnt"></div><h2>空間</h2><div id="s5"></div>
 <h2>畫質</h2><div class="f"><label for="ql">等級</label><select id="ql"><option value="-1">自動</option><option value="0">順暢</option><option value="1">標準</option><option value="2">精緻</option></select></div><h2>存檔</h2><p>寫的內容會自動暫存在這個瀏覽器。寫好後請存成檔案，換電腦或換網址都能再打開。</p><div class="row" style="margin-bottom:6px"><button id="sf" hidden>存成檔案</button><button id="of">開啟檔案</button><input type="file" id="ofi" accept=".json,application/json" hidden></div><div class="row"><button id="exp">複製設定碼</button><button id="imp">貼上設定碼</button><button id="reset">回到範例</button></div>
 <div id="impbox" hidden style="margin-top:8px"><textarea id="code" rows="4" aria-label="設定碼"></textarea><button id="impgo" style="margin-top:6px">載入</button></div></section>
-<section data-p="gear" hidden><div id="s8"></div><p>點一下加到台上，在舞台上直接拖著擺。</p><div class="row g" style="--n:3" id="add"></div><div id="it" hidden><h2 id="itn"></h2><div class="f"><label for="nm">名稱</label><input type="text" id="nm" maxlength="14"></div><div class="f" id="ab"><label for="ac">動作</label><select id="ac"></select></div><div id="s6"></div><div class="row"><button id="dup">複製一個</button><button id="del">移除</button></div></div><p>人物模型：<a href="https://vinish.dev/free-3d-models/" target="_blank" rel="noopener" style="color:inherit">vinish.dev</a>（<a href="https://creativecommons.org/licenses/by/4.0/deed.zh-hant" target="_blank" rel="noopener" style="color:inherit">CC BY 4.0</a>，有修改）。鼓組模型：<a href="https://grab3d.com/models/music/drum-kit/" target="_blank" rel="noopener" style="color:inherit">Grab3D</a>（CC0）。</p></section>
+<section data-p="gear" hidden><div id="s8"></div><p>點一下加到台上，在舞台上直接拖著擺。</p><div class="row g" style="--n:3" id="add"></div><div id="it" hidden><h2 id="itn"></h2><div class="f"><label for="nm">名稱</label><input type="text" id="nm" maxlength="14"></div><div class="f" id="ab"><label for="ac">動作</label><select id="ac"></select></div><div id="s6"></div><div class="row"><button id="dup">複製一個</button><button id="del">移除</button></div></div><p>人物和樂器模型：<a href="https://grab3d.com/" target="_blank" rel="noopener" style="color:inherit">Grab3D</a>（CC0）。</p></section>
 <section data-p="led" hidden><div class="row g" style="--n:2;margin-bottom:10px" id="wt"><button data-v="0">LED 螢幕</button><button data-v="1">圓形燈牆</button></div><div class="f"><label for="lm">畫面</label><select id="lm"><option value="0">關閉</option><option value="1">流動漸層</option><option value="2">掃描線</option><option value="3">擴散圓環</option><option value="4">節拍方格</option><option value="6">音樂等化器</option><option value="7">全亮重拍</option><option value="8">隨機閃爍</option><option value="5">我的素材</option></select></div>
 <div class="f"><label for="la">主色</label><input type="color" id="la" style="width:100%;height:40px;border:0;background:none"></div><div class="f"><label for="lb">副色</label><input type="color" id="lb" style="width:100%;height:40px;border:0;background:none"></div><div id="s7"></div><div id="s10"></div>
 <h2>放自己的 VJ 素材</h2><p id="lh" hidden>圓形燈牆是一顆燈當一個點，適合大字、簡單圖形和色塊。</p><p>圖片或影片都可以，影片會循環靜音播放。素材只留在這次開啟，重新整理後要再選一次。</p><input type="file" id="lf" accept="image/*,video/*" aria-label="選擇素材"><div id="pic" hidden><h2>素材位置</h2><div id="s9"></div><button id="pic0">置中並填滿</button><p style="margin-top:8px">位置和大小會存檔，所有 cue 共用。</p></div></section>
@@ -385,35 +385,42 @@ function pose(o,ro,n){const j=o.userData.j,A=ro=='still'?0:D.stage.mo/70,b=beat,
  else arm(R1,R2,-.12-.18*A*sw,0,-.12,-.35-.25*A*pu),arm(A1,A2,-.12+.18*A*sw,0,.12,-.35-.25*A*pu);
  if(R2.geometry!==j.fa&&!sit||ro=='sing')R2.geometry=ro=='sing'?j.fm:j.fa}
 /* 精緻模型（GLB）：載入前或載入失敗時，沿用上面的簡單人偶和 KIT 的鼓 */
-const MD={},CAST={drum:'cap',sing:'hoodie',gtr:'flannel',bass:'tee'},TINT=[[1,1,1],[3.2,.9,.55],[.5,1.1,.9],[1.7,1.5,1.1]];
+const MD={},CREW=['lead','guitar','bass','drummer','keys'],CAST={drum:'drummer',sing:'lead',gtr:'guitar',bass:'bass',keys:'keys'},TINT=[[1,1,1],[.72,.78,.9],[1,.8,.68],[.6,.6,.64]];
 async function loadBand(){try{const{GLTFLoader}=await import('./gltf-loader.min.js'),L=new GLTFLoader();L.register(p=>{p.textureLoader=new T.TextureLoader(p.options.manager);return{name:'img'}});
- await Promise.allSettled(['hoodie','flannel','tee','cap','drums'].map(async k=>{const s=(await L.loadAsync(`./models/${k}.glb`)).scene,o={parts:[]};
-  s.traverse(m=>{if(!m.isMesh)return;const mp=m.material.map,c=m.material.color;if(mp)mp.anisotropy=4;o.parts.push([m.geometry,k=='drums'?litMat(.55,0,30,0,mp):m.material.name,mp,c]);if(m.isSkinnedMesh){o.bones=m.skeleton.bones;o.inv=m.skeleton.boneInverses}});MD[k]=o}))}catch{}
+ await Promise.allSettled([...CREW,'drums','axe','axeb'].map(async k=>{const s=(await L.loadAsync(`./models/${k}.glb`)).scene,o={parts:[]};
+  s.traverse(m=>{if(!m.isMesh)return;const mp=m.material.map,c=m.material.color;if(mp)mp.anisotropy=4;o.parts.push([m.geometry,!CREW.includes(k)?litMat(k=='drums'?.55:.9,0,k=='drums'?30:40,k=='drums'?0:1,mp):m.material.name,mp,c]);if(m.isSkinnedMesh){o.bones=m.skeleton.bones;o.inv=m.skeleton.boneInverses}});MD[k]=o}))}catch{}
  if(Object.keys(MD).length&&!drag&&!pd)items();else if(Object.keys(MD).length)addEventListener('pointerup',()=>setTimeout(items),{once:true})}
 /* 決定每位樂手用哪個角色：依職務優先，重複時換衣服顏色 */
-function cast3(L){const n={},r=[],ks=['hoodie','flannel','tee','cap'].filter(k=>MD[k]);if(!ks.length)return r;const take=(i,k)=>{n[k]=(n[k]||0)+1;r[i]=[k,n[k]-1]};
- L.forEach((it,i)=>{if(it.k=='drum'&&MD.drums)take(i,MD.cap?'cap':ks[0])});
+function cast3(L){const n={},r=[],ks=CREW.filter(k=>MD[k]);if(!ks.length)return r;const take=(i,k)=>{n[k]=(n[k]||0)+1;r[i]=[k,n[k]-1]};
+ L.forEach((it,i)=>{if(it.k=='drum'&&MD.drums)take(i,MD.drummer?'drummer':ks[0])});
  const later=[];L.forEach((it,i)=>{if(it.k!='person')return;const k=CAST[role(it)];if(MD[k]&&!n[k])take(i,k);else later.push(i)});
  for(const i of later)take(i,ks.reduce((a,b)=>(n[b]||0)<(n[a]||0)?b:a));return r}
 const matB={};
 function body(k,v){const o=MD[k],root=o.bones[0].clone(true),by={};root.traverse(b=>by[b.name]=b);const sk=new T.Skeleton(o.bones.map(b=>by[b.name]),o.inv),g=new T.Group();g.add(root);v%=TINT.length;
- for(const[geo,name,mp,c]of o.parts){const dye=name=='top'||/^Flannel/.test(name),mt=name=='shadow'?shM:matB[k+name+(dye?v:0)]??=litMat(.25,0,20,0,mp,new T.Color().copy(c).multiply(new T.Color(...(dye?TINT[v]:TINT[0])))),m=new T.SkinnedMesh(geo,mt);
+ for(const[geo,name,mp,c]of o.parts){const mt=name=='shadow'?shM:matB[k+v]??=litMat(.4,0,18,1,mp,new T.Color(...TINT[v])),m=new T.SkinnedMesh(geo,mt);
   m.bind(sk,new T.Matrix4());m.userData.sh=name=='shadow'?1:0;m.visible=name!='shadow';m.boundingSphere=new T.Sphere(new T.Vector3(0,.9,0),1.3);m.boundingBox=new T.Box3(new T.Vector3(-.36,0,-.3),new T.Vector3(.36,1.76,.4));g.add(m)}
- const add=(p,geo)=>{const m=new T.Mesh(geo,mLit);by[p].add(m);return m},dir=(a,b)=>by[b].position.clone().normalize();
+ if(k=='bass')shades(by.Head);
+ const add=(p,geo,mt=mLit)=>{const m=new T.Mesh(geo,mt);by[p].add(m);return m},dir=(a,b)=>by[b].position.clone().normalize();
  const st=()=>merge([C(.007,.01,.4,0,.13,0,'#d9b98a')]);
- return{root:g,by,sk,dU:{L:dir(0,'LowerArm_L'),R:dir(0,'LowerArm_R')},dF:{L:dir(0,'Hand_L'),R:dir(0,'Hand_R')},
-  gt:add('Chest',held('hg','#d0392f')),mic:add('Hand_R',PG.mc3??=merge([C(.018,.013,.17,0,0,0,'#2c2c32'),S(.031,0,.1,0,'#c8c8d0')])),sL:add('Hand_L',PG.st3??=st()),sR:add('Hand_R',PG.st3)}}
+ const dF={L:dir(0,'Hand_L'),R:dir(0,'Hand_R')},ax=(s,x,y,z)=>{const a=new T.Vector3(x,y,z);return a.addScaledVector(dF[s],-a.dot(dF[s])).normalize()},pm=k=='guitar',gA={L:pm?ax('L',1,0,0):ax('L',0,0,1),R:pm?ax('R',-1,0,0):ax('R',0,0,1)},gN={L:pm?ax('L',0,0,1):ax('L',-1,0,0),R:pm?ax('R',0,0,1):ax('R',1,0,0)};
+ const hold=(m,s)=>m.position.copy(dF[s]).multiplyScalar(.085).addScaledVector(gN[s],.03);
+ return{k,root:g,by,gA,hold,sk,dU:{L:dir(0,'LowerArm_L'),R:dir(0,'LowerArm_R')},dF,
+  gt:MD.axe&&MD.axeb?add('Chest',MD.axe.parts[0][0],MD.axe.parts[0][1]):add('Chest',held('hg','#d0392f')),mic:add('Hand_R',PG.mc3??=merge([C(.018,.013,.17,0,0,0,'#2c2c32'),S(.031,0,.1,0,'#c8c8d0')])),sL:add('Hand_L',PG.st3??=st()),sR:add('Hand_R',PG.st3)}}
+/* 墨鏡 */
+const shades=h=>{const m=new T.Mesh(PG.shd??=merge([...[-1.12,-.8,-.48,-.16,.16,.48,.8,1.12].map(a=>B(.029,.04-.012*a*a,.005,Math.sin(a)*.085,.004*a*a,Math.cos(a)*.085-.085,'#08080a',[0,a,0])),B(.004,.008,.09,-.081,.006,-.085,'#111114'),B(.004,.008,.09,.081,.006,-.085,'#111114')]),mMetal);m.position.set(0,.142,.185);h.add(m)};
 const iv=new T.Vector3(),iw=new T.Vector3(),ix=new T.Vector3(),ip=new T.Quaternion(),iq=new T.Quaternion(),iDn=new T.Vector3(0,-1,0);
 /* 兩節 IK：把 A→B→端點 伸到父座標的 (x,y,z)，pole 是手肘或膝蓋彎的方向 */
 function ik(A,B,E,x,y,z,px,py,pz){const a=B.position.length(),b=E.position.length();iv.set(x,y,z).sub(A.position);const d=Math.min(iv.length(),(a+b)*.998);iv.normalize();
  iw.set(px,py,pz).addScaledVector(iv,-iv.dot(iw)).normalize();const c=(a*a+d*d-b*b)/(2*a*d),s=Math.sqrt(Math.max(0,1-c*c));
  ix.copy(iv).multiplyScalar(a*c).addScaledVector(iw,a*s);iv.multiplyScalar(d).sub(ix).normalize();
  A.quaternion.setFromUnitVectors(iw.copy(B.position).normalize(),ix.normalize());ip.setFromUnitVectors(iw.copy(E.position).normalize(),iv);B.quaternion.copy(A.quaternion).invert().multiply(ip)}
+/* 手掌轉向：前臂方向不變，讓虎口朝向胸口座標的 (x,y,z)，手指才會握在琴頸、鼓棒、麥克風上 */
+function grip(b,s,x,y,z){const H=b.by['Hand_'+s],f=b.dF[s];ip.copy(b.by['UpperArm_'+s].quaternion).multiply(b.by['LowerArm_'+s].quaternion).invert();iv.set(x,y,z).applyQuaternion(ip);iv.addScaledVector(f,-iv.dot(f)).normalize();const a=b.gA[s];H.quaternion.setFromAxisAngle(f,Math.atan2(iw.crossVectors(a,iv).dot(f),a.dot(iv)))}
 /* 讓手上的東西（本身朝 +y）在胸口座標指向 (x,y,z) */
 const aim3=(m,A,B,H,x,y,z)=>{ip.copy(A.quaternion).multiply(B.quaternion).multiply(H.quaternion).invert();m.quaternion.copy(ip).multiply(iq.setFromUnitVectors(iv.set(0,1,0),iw.set(x,y,z).normalize()))};
 /* 沿用 pose() 算好的人偶角度，換算到 GLB 骨架；彈琴和打鼓的手腳改用 IK 對準位置 */
 function pose3(o,ro,n){const j=o.userData.j,b=o.userData.b,B=b.by,A=ro=='still'?0:D.stage.mo/70,sit=ro=='drum',bt=beat;
- const G=ro=='gtr'||ro=='bass';b.gt.visible=G;b.mic.visible=ro=='sing';b.sL.visible=b.sR.visible=sit;
+ const G=ro=='gtr'||ro=='bass';B.Hand_L.quaternion.identity();B.Hand_R.quaternion.identity();b.gt.visible=G;b.mic.visible=ro=='sing';b.sL.visible=b.sR.visible=sit;
  const e=j.tor.rotation,h=j.head.rotation;B.Spine.rotation.set(e.x*.5,e.y*.5,e.z*.5);B.Chest.rotation.copy(B.Spine.rotation);B.Neck.rotation.set(h.x*.4,h.y*.4,h.z*.4);B.Head.rotation.set(h.x*.6,h.y*.6,h.z*.6);
  if(sit){B.Hips.position.set(-.03,.95,-.47);B.Hips.rotation.set(0,0,0);B.Spine.rotation.x+=.05;
   const k=Math.max(0,Math.cos(P2*bt))**4*A;
@@ -423,12 +430,12 @@ function pose3(o,ro,n){const j=o.userData.j,b=o.userData.b,B=b.by,A=ro=='still'?
   hand3(b,'R',-.36,-.06+.1*r,.38,-.75,.05+.5*r,.55);hand3(b,'L',.22,-.36+.2*l,.17,.35,-.1+.7*l,.8);return}
  B.Hips.position.set(j.hip.position.x,o.userData.b.h0??=B.Hips.position.y,0);B.Hips.position.y+=(j.hip.position.y-.885)*1.017;B.Hips.rotation.copy(j.hip.rotation);
  ['L','R'].forEach((s,i)=>{const[a,c]=j.L[1-i];B['UpperLeg_'+s].quaternion.copy(a.quaternion);B['LowerLeg_'+s].quaternion.copy(c.quaternion);B['Foot_'+s].rotation.set(-a.rotation.x-c.rotation.x,0,-a.rotation.z)});
- if(G){const f=ro=='gtr'?2:1,s=Math.sin(P2*bt*f);b.gt.geometry=ro=='gtr'?held('hg','#d0392f'):held('hb','#5a7fd8');b.gt.position.set(0,-.285,-.03);b.gt.rotation.z=j.g.rotation.z;
-  ik(B.UpperArm_R,B.LowerArm_R,B.Hand_R,-.17,-.1+.045*A*s,.265,-1,-.3,-.4);ik(B.UpperArm_L,B.LowerArm_L,B.Hand_L,.3+.04*A*Math.sin(P2*bt/16),-.045,.16,.8,-1,-.3);return}
- if(ro=='keys'){const k=Math.sin(P2*bt*2),l=Math.sin(P2*bt+1),w=.12*A*Math.sin(P2*bt/16);ik(B.UpperArm_R,B.LowerArm_R,B.Hand_R,-.19+w,-.17+.025*A*k,.36,-.8,-1,-.4);ik(B.UpperArm_L,B.LowerArm_L,B.Hand_L,.19+w,-.17+.025*A*l,.36,.8,-1,-.4);return}
+ if(G){const f=ro=='gtr'?2:1,s=Math.sin(P2*bt*f);if(MD.axe&&MD.axeb){[b.gt.geometry,b.gt.material]=MD[ro=='gtr'?'axe':'axeb'].parts[0];b.gt.position.set(-.1,-.2,.2);b.gt.rotation.set(-.12,.1,-1.2+j.g.rotation.z)}else{b.gt.geometry=ro=='gtr'?held('hg','#d0392f'):held('hb','#5a7fd8');b.gt.position.set(0,-.285,-.03);b.gt.rotation.z=j.g.rotation.z}
+  ik(B.UpperArm_R,B.LowerArm_R,B.Hand_R,-.17,-.1+.045*A*s,.265,-1,-.3,-.4);ik(B.UpperArm_L,B.LowerArm_L,B.Hand_L,.3+.04*A*Math.sin(P2*bt/16),-.045,.16,.8,-1,-.3);grip(b,'R',.2,1,.1);grip(b,'L',.9,.4,.1);return}
+ if(ro=='keys'){const k=Math.sin(P2*bt*2),l=Math.sin(P2*bt+1),w=.12*A*Math.sin(P2*bt/16),y=1.085-B.Hips.position.y-B.Spine.position.y-B.Chest.position.y;ik(B.UpperArm_R,B.LowerArm_R,B.Hand_R,-.19+w,y+.025*A*k,.41,-.8,-1,-.4);ik(B.UpperArm_L,B.LowerArm_L,B.Hand_L,.19+w,y+.025*A*l,.41,.8,-1,-.4);grip(b,'R',1,.1,.2);grip(b,'L',-1,.1,.2);return}
  for(const[s,[a,c]]of[['L',j.A],['R',j.R]]){ip.setFromUnitVectors(b.dU[s],iDn);B['UpperArm_'+s].quaternion.copy(a.quaternion).multiply(ip);B['LowerArm_'+s].quaternion.copy(ip).invert().multiply(c.quaternion).multiply(ip)}
- if(ro=='sing'){ik(B.UpperArm_R,B.LowerArm_R,B.Hand_R,-.07,.17,.23,-.7,-1,.1);aim3(b.mic,B.UpperArm_R,B.LowerArm_R,B.Hand_R,.25,.75,-.6);b.mic.position.copy(b.dF.R).multiplyScalar(.07)}}
-function hand3(b,s,x,y,z,dx,dy,dz){const B=b.by,U=B['UpperArm_'+s],F=B['LowerArm_'+s],H=B['Hand_'+s],m=s=='L'?b.sL:b.sR;ik(U,F,H,x,y,z,s=='L'?1:-1,-.7,-.4);aim3(m,U,F,H,dx,dy,dz);m.position.copy(b.dF[s]).multiplyScalar(.07)}
+ if(ro=='sing'){ik(B.UpperArm_R,B.LowerArm_R,B.Hand_R,-.07,.17,.23,-.7,-1,.1);grip(b,'R',.25,.75,-.6);aim3(b.mic,B.UpperArm_R,B.LowerArm_R,B.Hand_R,.25,.75,-.6);b.hold(b.mic,'R')}}
+function hand3(b,s,x,y,z,dx,dy,dz){const B=b.by,U=B['UpperArm_'+s],F=B['LowerArm_'+s],H=B['Hand_'+s],m=s=='L'?b.sL:b.sR;ik(U,F,H,x,y,z,s=='L'?1:-1,-.7,-.4);grip(b,s,dx,dy,dz);aim3(m,U,F,H,dx,dy,dz);b.hold(m,s)}
 const acts=()=>itemM.forEach((m,i)=>{const p=m.userData.p;if(p){const r=m.userData.d?'drum':role(D.items[i]);pose(p,r,i);if(p.userData.b)pose3(p,r,i)}});
 const gI=new T.Group();sc.add(gI);function items(){shD=1;for(const m of itemM){gI.remove(m);m.userData.p?.userData.b?.sk.dispose()}const who=cast3(D.items);itemM=D.items.map((it,i)=>{let m;const w=who[i];if(w){m=it.k=='drum'?new T.Mesh(kitG.riser3??=merge(KIT.drum[1].slice(0,1)),mLit):new T.Group();if(it.k=='drum'){m.userData.d=1;for(const[g,k]of MD.drums.parts){const x=new T.Mesh(g,k);x.position.y=.3;m.add(x)}}const p=m.userData.p=actor(i,it.k=='drum'),b=p.userData.b=body(...w);m.add(b.root)}else if(it.k=='person'){m=new T.Group();m.add(m.userData.p=actor(i))}else{m=new T.Mesh(kitG[it.k]??=merge(KIT[it.k][1]),mLit);if(it.k=='drum'){const p=m.userData.p=actor(i,1);p.position.z=-.62;m.userData.d=1;m.add(p)}}m.position.set(it.x,0,it.z);m.rotation.y=it.r*Math.PI/180;m.userData.i=i;gI.add(m);return m});shL=[];for(const m of itemM)m.traverse(o=>{if(o.isMesh)shL.push([o,o.material,o.userData.sh])});acts();if(selItem>=D.items.length)selItem=-1;itemUI();planUI()}
 const box=new T.BoxHelper(new T.Mesh(new T.BoxGeometry()));box.material.color.setRGB(1,.415,.333,T.LinearSRGBColorSpace);box.layers.set(1);sc.add(box);
