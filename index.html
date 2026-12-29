@@ -399,7 +399,6 @@ const matB={};
 function body(k,v){const o=MD[k],root=o.bones[0].clone(true),by={};root.traverse(b=>by[b.name]=b);const sk=new T.Skeleton(o.bones.map(b=>by[b.name]),o.inv),g=new T.Group();g.add(root);v%=TINT.length;
  for(const[geo,name,mp,c]of o.parts){const mt=name=='shadow'?shM:matB[k+v]??=litMat(.4,0,18,1,mp,new T.Color(...TINT[v])),m=new T.SkinnedMesh(geo,mt);
   m.bind(sk,new T.Matrix4());m.userData.sh=name=='shadow'?1:0;m.visible=name!='shadow';m.boundingSphere=new T.Sphere(new T.Vector3(0,.9,0),1.3);m.boundingBox=new T.Box3(new T.Vector3(-.36,0,-.3),new T.Vector3(.36,1.76,.4));g.add(m)}
- if(k=='bass')shades(by.Head);
  const add=(p,geo,mt=mLit)=>{const m=new T.Mesh(geo,mt);by[p].add(m);return m},dir=(a,b)=>by[b].position.clone().normalize();
  const st=()=>merge([C(.007,.01,.4,0,.13,0,'#d9b98a')]);
  const dF={L:dir(0,'Hand_L'),R:dir(0,'Hand_R')},ax=(s,x,y,z)=>{const a=new T.Vector3(x,y,z);return a.addScaledVector(dF[s],-a.dot(dF[s])).normalize()},pm=k=='guitar',gA={L:pm?ax('L',1,0,0):ax('L',0,0,1),R:pm?ax('R',-1,0,0):ax('R',0,0,1)},gN={L:pm?ax('L',0,0,1):ax('L',-1,0,0),R:pm?ax('R',0,0,1):ax('R',1,0,0)};
@@ -407,7 +406,6 @@ function body(k,v){const o=MD[k],root=o.bones[0].clone(true),by={};root.traverse
  return{k,root:g,by,gA,hold,sk,dU:{L:dir(0,'LowerArm_L'),R:dir(0,'LowerArm_R')},dF,
   gt:MD.axe&&MD.axeb?add('Chest',MD.axe.parts[0][0],MD.axe.parts[0][1]):add('Chest',held('hg','#d0392f')),mic:add('Hand_R',PG.mc3??=merge([C(.018,.013,.17,0,0,0,'#2c2c32'),S(.031,0,.1,0,'#c8c8d0')])),sL:add('Hand_L',PG.st3??=st()),sR:add('Hand_R',PG.st3)}}
 /* 墨鏡 */
-const shades=h=>{const m=new T.Mesh(PG.shd??=merge([...[-1.12,-.8,-.48,-.16,.16,.48,.8,1.12].map(a=>B(.029,.04-.012*a*a,.005,Math.sin(a)*.085,.004*a*a,Math.cos(a)*.085-.085,'#08080a',[0,a,0])),B(.004,.008,.09,-.081,.006,-.085,'#111114'),B(.004,.008,.09,.081,.006,-.085,'#111114')]),mMetal);m.position.set(0,.142,.185);h.add(m)};
 const iv=new T.Vector3(),iw=new T.Vector3(),ix=new T.Vector3(),ip=new T.Quaternion(),iq=new T.Quaternion(),iDn=new T.Vector3(0,-1,0);
 /* 兩節 IK：把 A→B→端點 伸到父座標的 (x,y,z)，pole 是手肘或膝蓋彎的方向 */
 function ik(A,B,E,x,y,z,px,py,pz){const a=B.position.length(),b=E.position.length();iv.set(x,y,z).sub(A.position);const d=Math.min(iv.length(),(a+b)*.998);iv.normalize();
