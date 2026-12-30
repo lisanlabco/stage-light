@@ -13,18 +13,21 @@ function makeEar(sr,wait){const N=EN,H=EH,NB=EB,half=sr>30000;if(half)sr/=2;
  let cap=8192,E=new Float32Array(cap*NB),CH=new Float32Array(cap*12),rms=new Float32Array(cap),n=0,odd=null;
  const grow=()=>{const g=(a,k)=>{const b=new Float32Array(cap*2*k);b.set(a);return b};E=g(E,NB);CH=g(CH,12);rms=g(rms,1);cap*=2};
  const put=(t,k,p)=>{if(bin[k]>=0)E[t*NB+bin[k]]+=p;if(pc[k]>=0)CH[t*12+pc[k]]+=Math.sqrt(p);rms[t]+=p};
- const buf=new Float32Array(N+H),fps=sr/H;let fill=0,on=!wait,lv=[],secs=[],floor=-200,hits=0,quiet=0,level=-200;
+ const buf=new Float32Array(N+H),fps=sr/H;let fill=0,on=!wait,lv=[],secs=[],floor=-200,hits=0,quiet=0,level=-200,soft=0,zero=0;
  function pair(){for(let i=0;i<N;i++){const j=rev[i];re[j]=buf[i]*win[i];im[j]=buf[i+H]*win[i]}
   for(let s=2;s<=N;s*=2){const h=s/2,q=N/s;for(let i=0;i<N;i+=s)for(let j=0;j<h;j++){const u=i+j,v=u+h,c=cs[j*q],d=sn[j*q],r=re[v]*c-im[v]*d,m=re[v]*d+im[v]*c;re[v]=re[u]-r;im[v]=im[u]-m;re[u]+=r;im[u]+=m}}
   if(n+2>cap)grow();const t=n;for(let k=2;k<N/2;k++){const j=N-k,ar=re[k]+re[j],ai=im[k]-im[j],br=im[k]+im[j],bi=re[j]-re[k];put(t,k,ar*ar+ai*ai);put(t+1,k,br*br+bi*bi)}n+=2;
   if(!wait)return;level=10*Math.log10((rms[t]+rms[t+1])/2+1e-12);
-  if(on){quiet=level<floor+6?quiet+2:0;return}
+  // 底噪會跳動，取平滑後的音量，短暫雜音只扣一點，不整個重算
+  soft=on?soft+(level-soft)*.1:level;if(on){quiet=soft<floor+8?quiet+2:Math.max(0,quiet-8);return}
   // 還沒開始：量現場底噪（最近8秒裡最安靜的半秒），一直保留最後幾格，才不會切掉第一下
-  lv.push(level);if(lv.length>=fps/4){secs.push(lv.reduce((a,v)=>a+v)/lv.length);lv=[];if(secs.length>16)secs.shift();if(secs.length>1)floor=Math.max(-90,Math.min(...secs.slice(0,-1)))}
+  // 麥克風剛打開常有一小段完全沒訊號，不能當成底噪，否則一有雜音就以為歌開始了
+  if(level<-100&&(zero+=2)<2*fps){n=0;hits=0;return}
+  lv.push(level);if(lv.length>=fps/4){secs.push(lv.reduce((a,v)=>a+v)/lv.length);lv=[];if(secs.length>16)secs.shift();if(secs.length>1)floor=Math.max(-30,Math.min(...secs.slice(0,-1)))}
   hits=floor>-200&&level>floor+12?hits+1:Math.max(0,hits-2);const keep=hits>=12?24:0;
   if(keep){on=true}else if(n<64)return;const k=keep||32,a=n-k;E.copyWithin(0,a*NB,n*NB);CH.copyWithin(0,a*12,n*12);rms.copyWithin(0,a,n);E.fill(0,k*NB,n*NB);CH.fill(0,k*12,n*12);rms.fill(0,k,n);n=k}
  return{push(x){let i=0;const o=on;if(half&&odd!=null&&x.length){feed((odd+x[0])/2);odd=null;i=1}if(half){for(;i+1<x.length;i+=2)feed((x[i]+x[i+1])/2);if(i<x.length)odd=x[i]}else for(;i<x.length;i++)feed(x[i]);return on&&!o},
-  get on(){return on},get sec(){return on?n/fps:0},get quiet(){return quiet/fps},get level(){return level-floor},ready:()=>floor>-200,start(){on=true;if(floor==-200)floor=-90},
+  get on(){return on},get sec(){return on?n/fps:0},get quiet(){return quiet/fps},get level(){return level-floor},ready:()=>floor>-200,start(){on=true;if(floor==-200)floor=-30},
   get:cut=>{const m=Math.max(0,n-Math.round((cut||0)*fps));return{E:E.slice(0,m*NB),CH:CH.slice(0,m*12),rms:rms.slice(0,m),n:m,sr}}};
  function feed(v){buf[fill++]=v;if(fill==N+H){pair();buf.copyWithin(0,2*H);fill=N-H}}}
 function analyzeSong(x,sr){const e=makeEar(sr);e.push(x);return analyzeEar(e.get())}
