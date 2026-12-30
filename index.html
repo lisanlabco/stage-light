@@ -54,6 +54,17 @@ p{margin:0 0 8px;color:var(--dim);font-size:14px}
 #app.show{grid-template:minmax(0,1fr)/minmax(0,1fr)}#app.show #side,#app.show #deck,#app.show #tools,#app.show h1,#app.show #plan{display:none}#app.show #view #c{width:100%}
 #qr{position:fixed;inset:0;z-index:9;overflow:auto;background:#000d;display:grid;place-content:safe center;justify-items:center;gap:10px;text-align:center;padding:16px}#qr>div{background:#fff;padding:14px;border-radius:8px;line-height:0}#qr svg{width:min(240px,34vh);height:auto}#qr p{color:var(--ink);max-width:26em;margin:0}#qx{min-width:160px;min-height:48px}
 </style><div id="qr" hidden><p id="qs"></p><div id="qc"></div><p>用手機相機掃描，手機就變成控制台。有這個連結的人都能控制，請不要公開。</p><button id="qx">關閉</button></div>
+<style>
+#ak{position:fixed;inset:0;z-index:9;overflow:auto;background:#000b;display:grid;place-content:safe center;padding:16px}
+#ak>div{background:var(--pan);border-radius:14px;padding:18px;width:min(400px,calc(100vw - 32px))}#ak h2{margin:0 0 6px;font-size:18px}#ak .f{grid-template-columns:6em 1fr;margin-bottom:8px}@media(orientation:landscape) and (max-height:520px){#ak{padding:8px}#ak>div{width:min(620px,calc(100vw - 32px));padding:12px 16px}#ak p{margin-bottom:4px;font-size:13px}#ak h2+p{display:none}#ak .fs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}#ak .fs .f{grid-template-columns:1fr;gap:2px;margin:0}#aksrc{margin-bottom:6px!important}#ak .row{margin-top:8px}}
+#ak .row{margin-top:14px}#ak .row button{flex:1;min-height:48px}#akgo{background:var(--hot);color:#1a0906;font-weight:700}#aks{margin-top:10px}#akgo:disabled{opacity:.6}#akl{height:8px;border-radius:4px;background:var(--ctl);overflow:hidden;margin-top:12px}#akl i{display:block;height:100%;width:100%;background:var(--hot);transform-origin:0 50%;transform:scaleX(0)}#hear[aria-pressed=true]{background:var(--hot);color:#1a0906}
+</style><div id="ak" role="dialog" aria-modal="true" aria-labelledby="akt" hidden><div><h2 id="akt">自動編 cue</h2><p>聽完整首歌，照節拍、段落和強弱排出燈光和換燈時間。</p>
+<div class="row g" style="--n:2;margin-bottom:10px" id="aksrc"><button data-v="mic">用麥克風聽</button><button data-v="file">用音樂檔</button></div>
+<p id="akh"></p>
+<div class="fs"><div class="f"><label for="akp">色系</label><select id="akp"><option value="">照歌的感覺選</option></select></div>
+<div class="f"><label for="akm">換燈多寡</label><select id="akm"><option value="0">少，只在換段落時</option><option value="1" selected>適中，加上爆點</option><option value="2">多，段落中也常變</option></select></div>
+<div class="f"><label for="akr">速度</label><select id="akr"><option value="1">自動判斷</option><option value="2">抓太慢，快一倍</option><option value="0.5">抓太快，慢一半</option></select></div></div>
+<div id="akl" hidden><i></i></div><p id="aks" role="status"></p><div class="row"><button id="akx">取消</button><button id="akgo">開始編</button></div><div class="row" style="margin-top:8px"><button id="akre" hidden>用剛才聽到的重編，不用重聽</button></div></div></div>
 <div id="msg" role="status"></div></main>
 <style>
 #side{background:var(--pan);display:flex;flex-direction:column;border-left:1px solid var(--line)}
@@ -92,7 +103,7 @@ p{margin:0 0 8px;color:var(--dim);font-size:14px}
 #cues{display:flex;gap:6px;overflow-x:auto;padding:3px}
 #cues button{flex:none;min-width:104px;text-align:left;display:grid;line-height:1.3;padding:7px 12px}
 #cues small{font-size:13px;opacity:.75}
-.bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center}#ctw label{margin-right:2px}#app.ctl #ctw{display:none}
 .bar label{font-size:14px;color:var(--dim)}
 #go{background:var(--hot);color:#1a0906;font-weight:700;font-size:18px;padding:6px 28px}@media(hover:hover){#go:hover{background:#ff7d6a}}
 #cues i{display:flex;height:4px;border-radius:2px;overflow:hidden;margin-top:4px;background:#0004}#cues i b{flex:1}
@@ -141,11 +152,11 @@ p{margin:0 0 8px;color:var(--dim);font-size:14px}
 <footer id="deck">
 <div id="cues"></div>
 <div class="bar" id="b1"><button id="prev">上一個</button><button id="go">GO</button><button id="rec">記錄新 cue</button><button id="upd">更新這個 cue</button><button id="rm">刪除</button><button id="undo">復原</button>
-<label for="cn">名稱</label><input type="text" id="cn" maxlength="20" style="width:9em"><label for="cf">漸變秒數</label><input type="number" id="cf" min="0" max="30" step="0.1" style="width:5em"></div>
-<div class="bar" id="b2"><label for="bpm">BPM</label><input type="number" id="bpm" min="40" max="220" style="width:5em"><button id="tap">跟拍點擊</button><button id="kick" aria-pressed="false">節拍聲</button><button id="auto" aria-pressed="false">每8拍換 cue</button><button id="pick">載入音樂</button><input type="file" id="mf" accept="audio/*" hidden><button id="play" hidden>播放</button><button id="arm" aria-pressed="false" hidden>錄製換燈時間</button><div id="tl" hidden><i></i><span></span></div></div>
+<label for="cn">名稱</label><input type="text" id="cn" maxlength="20" style="width:9em"><label for="cf">漸變秒數</label><input type="number" id="cf" min="0" max="30" step="0.1" style="width:5em"><span id="ctw" hidden><label for="ctm">第幾秒換</label> <input type="number" id="ctm" min="0" step="0.1" style="width:6em"></span></div>
+<div class="bar" id="b2"><label for="bpm">BPM</label><input type="number" id="bpm" min="40" max="220" style="width:5em"><button id="tap">跟拍點擊</button><button id="kick" aria-pressed="false">節拍聲</button><button id="auto" aria-pressed="false">每8拍換 cue</button><button id="pick">載入音樂</button><button id="mk">自動編 cue</button><input type="file" id="mf" accept="audio/*" hidden><button id="play" hidden>播放</button><button id="hear" aria-pressed="false" hidden>聽到歌就開始</button><button id="arm" aria-pressed="false" hidden>錄製換燈時間</button><div id="tl" hidden><i></i><span></span></div></div>
 <div id="keys"></div>
 </footer></div>
-<script src="./peerjs.min.js"></script><script src="./qrcode.js"></script>
+<script src="./peerjs.min.js"></script><script src="./qrcode.js"></script><script src="./auto-cue.js"></script>
 <script type="module">
 let T;
 const $=i=>document.getElementById(i),clamp=(v,a,b)=>Math.min(b,Math.max(a,v)),clone=o=>JSON.parse(JSON.stringify(o));
@@ -181,7 +192,9 @@ function norm(d){const e=sample();if(!d||!Array.isArray(d.cues)||!d.cues.length)
  const o={v:1,bpm:num(d.bpm,40,220,124),stage:{shape:g.shape=='arc'?'arc':'rect',w:num(g.w,8,24,14),d:num(g.d,6,14,9),h:num(g.h,5,11,7),lw:num(g.lw,20,95,62),wl:num(g.wl,0,1,0)|0,rw:num(g.rw,20,95,92),rd:num(g.rd,.5,1.4,.9),haze:num(g.haze,0,100,65),house:num(g.house,0,100,12),tw:num(g.tw,0,1,1)|0,imag:num(g.imag,0,1,1)|0,aud:num(g.aud,0,1,0)|0,b:num(g.b,0,1,g.shape=='tee'?1:0)|0,mo:num(g.mo,0,100,70)},title:String(d.title??'').slice(0,30),pic:nP(d.pic),
  cnt:Object.fromEntries(G.map(([k])=>[k,num(d.cnt?.[k],0,MAX,e.cnt[k])|0])),
  items:(Array.isArray(d.items)?d.items:[]).filter(i=>i&&KIT[i.k]).slice(0,60).map(i=>({k:i.k,x:num(i.x,-13,13,0),z:num(i.z,-8,18,0),r:num(i.r,-180,180,0),n:String(i.n??'').slice(0,14),a:ACT[i.a]?i.a:''})),
- cues:d.cues.slice(0,99).map((c,n)=>({id:String(c.id||n).replace(/\W/g,'')+'',n:String(c.n??'').slice(0,20),fade:num(c.fade,0,30,1),led:nL(c.led),s:nS(c.s)}))};
+ cues:d.cues.slice(0,99).map((c,n)=>({id:String(c.id||n).replace(/\W/g,'')+'',n:String(c.n??'').slice(0,20),fade:num(c.fade,0,30,1),led:nL(c.led),s:nS(c.s),...(c.au?{au:1}:{})}))};
+ // bt 每四拍一個時間點，bd 是那首歌的長度，vt 表示是用麥克風聽來的、沒有音樂檔；au 是自動編的 cue，手動改過就拿掉
+ o.bt=(Array.isArray(d.bt)?d.bt:[]).map(Number).filter((t,i,a)=>Number.isFinite(t)&&t>=0&&(!i||t>a[i-1])).slice(0,2000);o.bd=num(d.bd,0,36000,0);o.vt=num(d.vt,0,1,0)|0;
  o.tc=(Array.isArray(d.tc)?d.tc:[]).map(e=>({t:num(e.t,0,36000,0),id:String(e.id)})).filter(e=>o.cues.some(c=>c.id===e.id)).sort((a,b)=>a.t-b.t);
  o.live=d.live?nS(d.live):clone(o.cues[0].s);o.led=nL(d.led||o.cues[0].led);o.cur=o.cues.some(c=>c.id===d.cur)?d.cur:o.cues[0].id;return o}
 
@@ -552,7 +565,10 @@ const idx=()=>D.cues.findIndex(c=>c.id===D.cur);
 // cue 上的色條：這個 cue 最亮的三種顏色
 const cueC=c=>{const m={};for(const f of FX){const l=f.on&&c.s[f.id];if(l&&l.i>0)m[l.c]=(m[l.c]||0)+l.i}return Object.keys(m).sort((a,b)=>m[b]-m[a]).slice(0,3)};
 const cueN=i=>`${i+1} ${D.cues[i].n||'未命名'}`;
-function cueUI(){$('cues').innerHTML=D.cues.map((c,i)=>`<button data-i="${i}" aria-pressed="${c.id===D.cur}"><span>${i+1}　${esc(c.n)||'未命名'}</span><small>${c.fade?c.fade+'秒漸變':'直接切'}</small><i>${cueC(c).map(k=>`<b style="background:${esc(k)}"></b>`).join('')}</i></button>`).join('');const c=D.cues[idx()];$('cn').value=c.n;$('cf').value=c.fade;$('rm').disabled=D.cues.length<2;$('go').dataset.n='下一個 '+cueN((idx()+1)%D.cues.length);$('upd').dataset.n=cueN(idx());const b=$('cues').children[idx()],q=$('cues');if(b.offsetLeft-q.offsetLeft<q.scrollLeft||b.offsetLeft-q.offsetLeft+b.offsetWidth>q.scrollLeft+q.clientWidth)q.scrollLeft=b.offsetLeft-q.offsetLeft-60;if(tab=='live')b.scrollIntoView({block:'nearest'});marks()}
+const mmss=t=>`${Math.floor(t/60)}:${String(Math.floor(t%60)).padStart(2,'0')}`,cueT=id=>{const e=D.tc.find(e=>e.id===id);return e?mmss(e.t)+'　':''};
+// 這個 cue 的換燈時間；同一個 cue 用好幾次時，改離播放位置最近的那次
+const tcOf=()=>{const n=mu?.currentTime||0;return D.tc.filter(e=>e.id===D.cur).sort((a,b)=>Math.abs(a.t-n)-Math.abs(b.t-n))[0]};
+function cueUI(){$('cues').innerHTML=D.cues.map((c,i)=>`<button data-i="${i}" aria-pressed="${c.id===D.cur}"><span>${i+1}　${esc(c.n)||'未命名'}</span><small>${cueT(c.id)}${c.fade?c.fade+'秒漸變':'直接切'}</small><i>${cueC(c).map(k=>`<b style="background:${esc(k)}"></b>`).join('')}</i></button>`).join('');const c=D.cues[idx()];ensureV();if(remote)$('hear').hidden=!(D.vt&&D.tc.length);$('cn').value=c.n;$('cf').value=c.fade;const te=tcOf();$('ctw').hidden=!te;if(te)$('ctm').value=+te.t.toFixed(2);$('rm').disabled=D.cues.length<2;$('go').dataset.n='下一個 '+cueN((idx()+1)%D.cues.length);$('upd').dataset.n=cueN(idx());const b=$('cues').children[idx()],q=$('cues');if(b.offsetLeft-q.offsetLeft<q.scrollLeft||b.offsetLeft-q.offsetLeft+b.offsetWidth>q.scrollLeft+q.clientWidth)q.scrollLeft=b.offsetLeft-q.offsetLeft-60;if(tab=='live')b.scrollIntoView({block:'nearest'});marks()}
 function goTo(i,auto){if(ht)commit();if(!rx)flush();const w=D.cues[idx()];if(!auto&&w&&(JSON.stringify(D.live)!==JSON.stringify(w.s)||JSON.stringify(D.led)!==JSON.stringify(w.led))){hist.push(last);$('undo').disabled=false;if(!rx)say('剛才的調整沒存進 cue，按復原可以找回')}const c=D.cues[(i+D.cues.length)%D.cues.length];from=FX.map(f=>({...f.out}));ledFrom={...D.led};D.live=clone(c.s);D.led={...c.led};D.cur=c.id;fadeT=0;fadeL=c.fade;
  if(!auto&&armed&&mu&&!mu.paused){D.tc=D.tc.filter(e=>Math.abs(e.t-mu.currentTime)>.15);D.tc.push({t:mu.currentTime,id:c.id});D.tc.sort((a,b)=>a.t-b.t)}still();if(!rx)tx({go:c.id,bk:black});cueUI();lightUI();ledUI()}
 $('cues').onclick=e=>{const b=e.target.closest('button');if(b)goTo(+b.dataset.i)};
@@ -560,26 +576,88 @@ $('cues').onclick=e=>{const b=e.target.closest('button');if(b)goTo(+b.dataset.i)
 const fast=(b,f)=>{let at=-1e4;b.onpointerdown=e=>{if(!remote||e.button)return;at=e.timeStamp;navigator.vibrate?.(12);f()};b.onclick=e=>{if(e.detail&&at>0){at=-1e4;return}f()}};
 fast($('go'),()=>goTo(idx()+1));$('prev').onclick=()=>goTo(idx()-1);
 $('rec').onclick=()=>{if(D.cues.length>=99)return say('最多99個 cue');const c={id:Math.random().toString(36).slice(2,9),n:'新 cue',fade:1,led:{...D.led},s:clone(D.live)};D.cues.splice(idx()+1,0,c);D.cur=c.id;cueUI();commit();if($('app').classList.contains('ctl'))return say('已記錄，到「演出」可以改名稱');$('cn').select();say('已記錄，可以直接改名稱')};
-$('upd').onclick=()=>{const c=D.cues[idx()];c.s=clone(D.live);c.led={...D.led};cueUI();commit();say(`已更新「${c.n}」`)};
+$('upd').onclick=()=>{const c=D.cues[idx()];c.s=clone(D.live);c.led={...D.led};delete c.au;cueUI();commit();say(`已更新「${c.n}」`)};
 $('rm').onclick=()=>{const i=idx();if(D.cues.length<2)return;const id=D.cues[i].id;D.cues.splice(i,1);D.tc=D.tc.filter(e=>e.id!==id);D.cur=D.cues[Math.min(i,D.cues.length-1)].id;const c=D.cues[idx()];D.live=clone(c.s);D.led={...c.led};cueUI();lightUI();ledUI();commit();say('已刪除，按復原可以找回')};
 $('undo').onclick=undo;
-$('cn').onchange=e=>{D.cues[idx()].n=e.target.value;cueUI();commit()};$('cf').onchange=e=>{D.cues[idx()].fade=num(e.target.value,0,30,1);cueUI();commit()};
-$('bpm').onchange=e=>{D.bpm=num(e.target.value,40,220,120);e.target.value=D.bpm;commit()};
+$('ctm').onchange=e=>{const t=tcOf();if(!t)return;t.t=num(e.target.value,0,mu?.duration||36000,t.t);delete D.cues[idx()].au;D.tc.sort((a,b)=>a.t-b.t);tcAt=-1;cueUI();commit()};
+$('cn').onchange=e=>{delete D.cues[idx()].au;D.cues[idx()].n=e.target.value;cueUI();commit()};$('cf').onchange=e=>{delete D.cues[idx()].au;D.cues[idx()].fade=num(e.target.value,0,30,1);cueUI();commit()};
+$('bpm').onchange=e=>{D.bt=[];D.bpm=num(e.target.value,40,220,120);e.target.value=D.bpm;commit()};
 let taps=[],tt;
 // 按下的瞬間就算一拍，不等手指放開
 const tapB=()=>{const n=performance.now();if(n-taps.at(-1)>2000)taps=[];taps.push(n);if(taps.length>8)taps.shift();const b=$('tap');b.classList.add('hit');clearTimeout(tt);tt=setTimeout(()=>b.classList.remove('hit'),110);
- if(taps.length<3)say(`照拍子再點${3-taps.length}下`);else{D.bpm=clamp(Math.round(6e4*(taps.length-1)/(n-taps[0])),40,220);$('bpm').value=D.bpm;say(`BPM ${D.bpm}`);touch()}
+ if(taps.length<3)say(`照拍子再點${3-taps.length}下`);else{D.bt=[];D.bpm=clamp(Math.round(6e4*(taps.length-1)/(n-taps[0])),40,220);$('bpm').value=D.bpm;say(`BPM ${D.bpm}`);touch()}
  beat=Math.round(beat);tx({beat})};
 $('tap').onpointerdown=e=>{e.preventDefault();tapB()};$('tap').onclick=e=>{if(!e.detail)tapB()};
 let auto=0,autoAt=0;$('auto').onclick=()=>{auto=!auto;autoAt=Math.floor(beat)+8;press($('auto'),auto)};
-let ac,an,fq=new Uint8Array(256),kick=0;function equal(){const e=ledU.eq.value,p=(1-fr(beat))**3;if(mu&&!mu.paused&&an)an.getByteFrequencyData(fq);for(let i=0;i<32;i++){const v=mu&&!mu.paused?fq[Math.floor(1.5*i+i*i*.09)]/255*.95:(.16+.34*Math.abs(Math.sin(i*.9+Math.floor(beat*2)*1.7))+.42*p)*(1-i/40);e[i]+=(v-e[i])*.35}}
+let ac,an,fq=new Uint8Array(256),kick=0;function equal(){const e=ledU.eq.value,p=(1-fr(beat))**3;if(mu&&!mu.paused&&!mu.virt&&an)an.getByteFrequencyData(fq);for(let i=0;i<32;i++){const v=mu&&!mu.paused&&!mu.virt?fq[Math.floor(1.5*i+i*i*.09)]/255*.95:(.16+.34*Math.abs(Math.sin(i*.9+Math.floor(beat*2)*1.7))+.42*p)*(1-i/40);e[i]+=(v-e[i])*.35}}
 $('kick').onclick=()=>{ac??=new AudioContext();ac.resume();kick=!kick;press($('kick'),kick)};
 function thump(half){const t=ac.currentTime,g=ac.createGain(),o=ac.createOscillator();o.connect(g).connect(ac.destination);if(half){o.type='square';o.frequency.value=7200;g.gain.setValueAtTime(.025,t);g.gain.exponentialRampToValueAtTime(.0001,t+.05);o.start(t);o.stop(t+.06)}else{o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(42,t+.12);g.gain.setValueAtTime(.7,t);g.gain.exponentialRampToValueAtTime(.001,t+.28);o.start(t);o.stop(t+.3)}}
 let mu,armed=false,tcAt=-1,murl;$('pick').onclick=()=>$('mf').click();
-$('mf').onchange=e=>{const f=e.target.files[0];if(!f)return;mu?.pause();if(murl)URL.revokeObjectURL(murl);murl=URL.createObjectURL(f);mu=new Audio(murl);ac??=new AudioContext();an??=Object.assign(ac.createAnalyser(),{fftSize:512,smoothingTimeConstant:.75});const so=ac.createMediaElementSource(mu);so.connect(an);an.connect(ac.destination);tcAt=-1;mu.onloadedmetadata=()=>{for(const i of['play','arm','tl'])$(i).hidden=false;tx({mu:1,armed});marks();say(D.tc.length?'音樂已載入，會照錄好的時間換燈':'音樂已載入，按播放')};mu.onerror=()=>say('這個音樂檔讀不出來');mu.onplay=mu.onpause=()=>{$('play').textContent=mu.paused?'播放':'暫停';tx({mu:mu.paused?1:2})};mu.onseeked=()=>tcAt=-1};
-$('play').onclick=()=>{if(remote)return tx({play:1});ac.resume();if(mu.paused){tcAt=-1;mu.play().catch(()=>say('無法播放'))}else mu.pause()};
+$('mf').onchange=e=>{const f=e.target.files[0];if(!f){mkOn=0;return}e.target.value='';mfile=f;song=null;mu?.pause();$('hear').hidden=true;if(murl)URL.revokeObjectURL(murl);murl=URL.createObjectURL(f);mu=new Audio(murl);ac??=new AudioContext();an??=Object.assign(ac.createAnalyser(),{fftSize:512,smoothingTimeConstant:.75});const so=ac.createMediaElementSource(mu);so.connect(an);an.connect(ac.destination);tcAt=-1;mu.onloadedmetadata=()=>{if(mkOn){mkOn=0;$('akgo').onclick()}for(const i of['play','arm','tl'])$(i).hidden=false;tx({mu:1,armed});marks();say(D.bt.length&&Math.abs(D.bd-mu.duration)>1?'這首和上次編的不一樣，可以再按「自動編 cue」':D.tc.length?'音樂已載入，會照錄好的時間換燈':'音樂已載入，按播放')};mu.onerror=()=>{mkOn=0;say('這個音樂檔讀不出來')};mu.onplay=mu.onpause=()=>{$('play').textContent=mu.paused?'播放':'暫停';tx({mu:mu.paused?1:2})};mu.onseeked=()=>tcAt=-1};
+$('play').onclick=()=>{if(remote)return tx({play:1});ac?.resume();if(hearing)hearOff();if(mu.paused){tcAt=-1;mu.play().catch(()=>say('無法播放'))}else mu.pause()};
 $('arm').onclick=()=>{if(remote)return tx({arm:1});armed=!armed;tx({armed});press($('arm'),armed);say(armed?'邊聽邊按 GO，換燈時間會記下來':'錄製結束，重播就會自動換燈')};
 $('tl').onclick=e=>{const r=$('tl').getBoundingClientRect();if(mu?.duration)mu.currentTime=(e.clientX-r.left)/r.width*mu.duration};
+/* ---------- 自動編 cue ---------- */
+let mfile,song,mkOn=0,mkRun=0,src='mic',ear=null,hearing=0;for(const[k,v]of Object.entries(AUTO_PAL))$('akp').add(new Option(v[0],k));
+// 沒有音樂檔時的碼表：歌在別的地方播，這裡只計時。用法和 <audio> 一樣，其他程式不用改
+function makeV(d){let at=0,t0=0;const now=()=>performance.now()/1000;return{virt:1,duration:d,paused:true,get currentTime(){return this.paused?at:Math.min(d,at+now()-t0)},set currentTime(v){at=clamp(v,0,d);t0=now();tcAt=-1},
+ play(){if(at>=d-.05)at=0;t0=now();this.paused=false;this.up();return Promise.resolve()},pause(){if(this.paused)return;at=this.currentTime;this.paused=true;this.up()},up(){$('play').textContent=this.paused?'播放':'暫停';tx({mu:this.paused?1:2})}}}
+function ensureV(){if(remote)return;const v=D.vt&&D.bd&&D.tc.length;if(v&&(!mu||mu.virt&&mu.duration!==D.bd)){mu?.pause();mu=makeV(D.bd);tcAt=-1}else if(!v&&mu?.virt){mu.pause();mu=null;tx({mu:0})}else return;for(const i of['play','arm','tl'])$(i).hidden=!mu;$('hear').hidden=!mu;if(mu)tx({mu:1})}
+// 麥克風：只算頻段、和聲、音量，聲音不錄、不存、不送出去
+async function mic(onx){if(!navigator.mediaDevices?.getUserMedia)throw'nomic';const c=new(self.AudioContext||self.webkitAudioContext)();c.resume();let st;
+ try{st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})}catch(e){c.close();throw e?.name=='NotFoundError'?'nomic':'deny'}
+ const m={off(){m.off=()=>{};m.dead=1;st.getTracks().forEach(t=>t.stop());c.close()}},e=makeEar(c.sampleRate,true),so=c.createMediaStreamSource(st),z=c.createGain();z.gain.value=0;z.connect(c.destination);let nd;const got=x=>{if(!m.dead)onx(e,e.push(x),m)};
+ try{await c.audioWorklet.addModule('./auto-cue.js');nd=new AudioWorkletNode(c,'ear');nd.port.onmessage=v=>got(v.data)}catch{nd=c.createScriptProcessor(2048,1,1);nd.onaudioprocess=v=>got(v.inputBuffer.getChannelData(0).slice())}
+ so.connect(nd);nd.connect(z);st.getTracks()[0].onended=()=>{if(!m.dead){m.off();m.lost?.()}};return m}
+const micErr=e=>e=='deny'?'麥克風沒有打開。請在瀏覽器的網站設定允許麥克風，再試一次。':'這台裝置或這個瀏覽器不能用麥克風，請改用音樂檔。';
+$('mk').onclick=()=>{if(remote&&!linked())return say('還沒連上電腦');if(mu?.duration&&!mu.virt)src='file';mkOpen()};$('mf').addEventListener('cancel',()=>mkOn=0);
+const mkNote=()=>{const n=D.cues.filter(c=>!c.au).length,m=D.cues.length-n;return`你寫的${n}個 cue 會留著，新的接在後面。`+(m?`上次自動編、沒改過的${m}個會換成新的。`:'')+(D.tc.length?`現有的${D.tc.length}個換燈時間會換掉，按復原可以找回。`:'')};
+const srcUI=()=>{if(remote)src='mic';$('aksrc').hidden=remote;for(const b of $('aksrc').children)press(b,b.dataset.v==src);const m=src=='mic';$('akh').textContent=m?'在電腦或另一支手機用 YouTube、Spotify 從頭播歌，這裡聽完一遍就排好。先安靜一秒再播，不要戴耳機，廣告先跳過。只分析、不錄音。'+(remote?'聽完會傳到電腦排。':linked()?'想用手機聽，請在手機的「演出」按「自動編 cue」。':''):mfile?`用「${mfile.name}」。檔案只在這台裝置上讀取，不會上傳。`:'選一首手機或電腦裡的歌。檔案只在這台裝置上讀取，不會上傳。';$('akgo').textContent=m?(song?.mic?'重新聽一次':'開始聽'):mfile?'開始編':'選音樂檔';$('akre').hidden=!(m&&song?.mic)};
+$('aksrc').onclick=e=>{const v=e.target.dataset.v;if(!v||ear)return;src=v;srcUI();$('aks').textContent=mkNote()};
+const mkOpen=()=>{hearOff();srcUI();$('aks').textContent=mkNote();$('ak').hidden=false;$('akgo').focus()},mkEnd=()=>{ear?.off();ear=null;$('akl').hidden=true;$('akgo').disabled=false;for(const b of $('aksrc').children)b.disabled=false;srcUI()},mkClose=()=>{mkRun++;mkOn=0;mkEnd();$('ak').hidden=true};
+// 面板開著時，空白鍵不會誤觸 GO
+$('akx').onclick=mkClose;addEventListener('keydown',e=>{if($('ak').hidden)return;e.stopImmediatePropagation();if(e.key=='Escape')mkClose()},true);
+const think=(m,here)=>new Promise(ok=>{let w;const h=()=>{w?.terminate();setTimeout(()=>ok(here()),50)};try{w=new Worker('./auto-cue.js');w.onmessage=e=>{w.terminate();ok(e.data)};w.onerror=h;w.postMessage(m)}catch{h()}});
+async function readSong(f){if(mu.duration>900)throw'long';const O=self.OfflineAudioContext||self.webkitOfflineAudioContext;let oc;try{oc=new O(1,1,22050)}catch{oc=new O(1,1,44100)}
+ const b=await oc.decodeAudioData(await f.arrayBuffer()),x=b.getChannelData(0).slice(),sr=b.sampleRate;if(b.numberOfChannels>1){const y=b.getChannelData(1);for(let i=0;i<x.length;i++)x[i]=(x[i]+y[i])/2}return think({x,sr},()=>analyzeSong(x,sr))}
+const mkBad=t=>{mkEnd();$('aks').textContent=t};
+$('akre').onclick=()=>{if(song?.mic)place(song)};
+$('akgo').onclick=async()=>{if(src=='mic')return ear?.done?ear.done():hearSong();if(!mfile||!mu?.duration||mu.virt){mkOn=1;return $('mf').click()}
+ srcUI();const run=++mkRun,f=mfile;$('akgo').disabled=true;$('aks').textContent='正在聽這首歌，大約幾秒…';
+ try{const a=song&&!song.mic?song:await readSong(f);if(run!==mkRun||f!==mfile)return;if(!a)throw'none';song=a;place(a)}catch(e){if(run===mkRun)mkBad(e=='long'?'這個檔案超過15分鐘，請剪成一首歌再試。':e=='none'?'聽不出這個檔案的節拍，換一首有明顯節奏、至少20秒的歌試試。':'這個音樂檔讀不出來，換 MP3 或 WAV 試試。')}};
+async function hearSong(){const run=++mkRun,go=$('akgo');if(remote)tx({stop:1});else if(mu&&!mu.paused)mu.pause();go.disabled=true;$('aks').textContent='請允許使用麥克風…';for(const b of $('aksrc').children)b.disabled=true;$('akre').hidden=true;let m,t0=performance.now(),sec=-1;awake();
+ const done=async cut=>{const d=m.e.get(cut);m.off();m.done=null;$('akl').hidden=true;go.disabled=true;$('aks').textContent='聽完了，正在排 cue…';const a=await think(d,()=>analyzeEar(d));if(run!==mkRun)return;if(!a)return mkBad('聽到的歌太短或太小聲，聽不出節拍。把音量開大、靠近喇叭，從頭再聽一次。');a.mic=1;song=a;place(a)};
+ try{m=await mic((e,hit,me)=>{if(run!==mkRun)return me.off();me.e=e;me.at=performance.now();if(!e.on&&!me.done){me.done=()=>{e.start();live()};go.disabled=false;go.textContent='歌已經在播了'}const live=()=>{me.done=()=>done(0);go.disabled=false;go.textContent='歌播完了'};$('akl').firstChild.style.transform=`scaleX(${clamp(e.level/45,0,1)})`;
+   if(!e.on){const w=performance.now()-t0;$('aks').textContent=!e.ready()?'先安靜一下，正在量現場的聲音…':w>12000?'還沒聽到歌。請從頭播放，音量開大一點、靠近麥克風。':'可以了，現在從頭播歌。';return}
+   if(hit)live();const s=Math.floor(e.sec);if(s!==sec){sec=s;$('aks').textContent=`正在聽 ${mmss(s)}，歌播完會自動排。螢幕請保持亮著。`}
+   if(e.sec>900)done(0);else if(e.sec>45&&e.quiet>5)done(e.quiet)})}catch(e){if(run===mkRun)mkBad(micErr(e));return}
+ if(run!==mkRun)return m.off();ear=m;const wd=setInterval(()=>{if(m.dead||run!==mkRun)return clearInterval(wd);if(document.hidden||performance.now()-(m.at||t0)<5000)return;clearInterval(wd);if(m.e?.on&&m.e.sec>45)done(m.e.quiet);else{m.off();m.lost()}},1000);// 收音停住（例如來電），不要一直空等
+ m.lost=()=>mkBad('麥克風被中斷了。關掉其他正在用麥克風的程式，再聽一次。');$('akl').hidden=false}
+// 之後放同一首歌：聽到第一聲就從頭開始跑，然後關掉麥克風
+const hearOff=()=>{if(hearing?.off)hearing.off();hearing=0;press($('hear'),0)};
+const cueUp=()=>{mu.pause();mu.currentTime=0;tcAt=-1;goTo(D.cues.findIndex(c=>c.id===D.tc[0]?.id),1)},runAt=t=>{mu.currentTime=t;mu.play()};let rtt=0;
+$('hear').onclick=async()=>{if(hearing)return hearOff();if(remote&&!linked())return say('還沒連上電腦');const k=hearing={};press($('hear'),1);if(remote){rtt=0;awake();tx({ready:1,pi:performance.now()})}else cueUp();let rd=0;say('先安靜一下…');
+ try{const m=await mic((e,hit,me)=>{if(hearing!==k)return me.off();if(!rd&&e.ready()){rd=1;say('可以了，現在從頭播歌');if(remote)tx({pi:performance.now()})}
+   if(hit){const t=e.sec+.05;me.off();hearing=0;press($('hear'),0);if(remote){if(!linked())return say('和電腦斷線了，連回來再試一次');tx({hit:t+Math.min(.5,rtt/2)})}else{if(!mu?.virt)return;runAt(t)}say('開始')}});if(hearing!==k)return m.off();k.off=()=>m.off();m.lost=hearOff}catch(e){if(hearing===k){hearOff();say(e=='deny'?'麥克風沒有打開，請在歌開始時按「播放」':'不能用麥克風，請在歌開始時按「播放」')}}};
+// 兩台之間的聽歌訊息
+function heard(m,c){if(typeof m.say=='string'&&remote)say(m.say.slice(0,60));if(Number.isFinite(m.po)&&remote)rtt=performance.now()/1000-m.po/1000;if(remote)return;
+ if(Number.isFinite(m.pi))c.send({po:m.pi});if(m.stop&&mu&&!mu.paused)mu.pause();
+ if(m.an){const a=okA(m.an),o=m.o||{};if(!a)return c.send({say:'傳來的資料不完整，請在手機再聽一次'});song=a;arrange(a,{pal:AUTO_PAL[o.pal]?o.pal:'',many:num(o.many,0,2,1)|0})}
+ if(m.ready&&mu?.virt)cueUp();if(Number.isFinite(m.hit)&&mu?.virt)runAt(clamp(m.hit,0,5))}
+// 手機當控制台時，手機聽、手機算，只把節拍和段落傳給電腦排
+const linked=()=>[...conns].some(c=>c.open),place=a=>{a=retime(a,+$('akr').value);const o={pal:$('akp').value,many:+$('akm').value};if(!remote)return arrange(a,o);if(!linked())return mkBad('聽好了，但和電腦斷線了。連回來後按「用剛才聽到的重編」，不用重聽。');tx({an:a,o});mkClose();say('已傳給電腦，正在排 cue')};
+// 別台傳來的分析結果，格式不對就不用
+function okA(a){const f=Number.isFinite,B=a?.beats,G=a?.seg,n=B?.length;if(!Array.isArray(B)||n<24||n>9000||!B.every((t,i)=>f(t)&&t>=0&&(!i||t>=B[i-1]))||!Array.isArray(G)||!G.length||G.length>300||![a.dur,a.bpm,a.end,a.ph].every(f)||a.dur<=0||a.dur>1000||a.ph<0||!G.every(g=>g&&[g.t,g.i,g.j,g.n,g.r,g.gap,g.g].every(f)&&g.i>=0&&g.j>=g.i&&g.j<=n))return null;return{...a,mic:1}}
+const mkFail=t=>{if($('ak').hidden)say(t);else mkBad(t);tx({say:t})};
+function arrange(a,{pal,many}){hearOff();if(ht)commit();const keep=D.cues.filter(c=>!c.au),room=99-keep.length;if(room<4)return mkFail('cue 快滿了（最多99個），先刪掉幾個再編。');
+ const own=D.led.m==5&&ledU.has.value,p=planSong(a,{pal,many,max:room}),nw=p.cues.map(c=>({...cue(c.n,c.fade,own?{...c.led,m:5}:c.led,c.rows),au:1}));
+ if(auto)$('auto').onclick();if(armed)$('arm').onclick();
+ D.cues=[...keep,...nw];D.tc=nw.map((c,i)=>({t:p.cues[i].t,id:c.id}));D.bpm=clamp(+a.bpm.toFixed(1),40,220);D.bt=a.beats.filter((_,i)=>i>=a.ph%4&&(i-a.ph)%4==0).map(t=>+t.toFixed(3));
+ D.vt=a.mic?1:0;D.bd=+(a.mic?a.dur:mu.duration).toFixed(2);if(a.mic&&mu&&!mu.virt){mu.pause();mu=null;mfile=null}else if(mu){mu.pause();mu.currentTime=0}
+ // 直接換到第一個新 cue，整件事算一步，按一次復原就回到編之前
+ from=FX.map(f=>({...f.out}));ledFrom={...D.led};D.cur=nw[0].id;D.live=clone(nw[0].s);D.led={...nw[0].led};fadeT=0;fadeL=1;tcAt=-1;$('bpm').value=D.bpm;cueUI();lightUI();ledUI();commit();mkClose();$(a.mic?'hear':'play').scrollIntoView({block:'nearest',inline:'center'});const t=a.mic?`編好${nw.length}個 cue，按「聽到歌就開始」再播一次歌`:`編好${nw.length}個 cue，按播放來看`;say(t);tx({say:t})}
+// 播放時節拍跟著歌走，不用另外對拍
+function follow(dt){const b=D.bt,t=mu.currentTime,n=b.length-1;let i=0,j=n;while(j-i>1){const m=i+j>>1;b[m]<=t?i=m:j=m}const e=4*(i+(t-b[i])/(b[j]-b[i]))-beat;if(Math.abs(e)>.12){beat+=e;if(auto&&Math.abs(e)>2)autoAt=Math.floor(beat)+8}else beat+=e*Math.min(1,dt*6)}
 function marks(){if(mu?.duration)$('tl').children[1].innerHTML=D.tc.map(e=>`<b style="left:${e.t/mu.duration*100}%"></b>`).join('')}
 $('cams').innerHTML=Object.keys(CAM).map(k=>`<button>${k}</button>`).join('');$('cams').onclick=e=>CAM[e.target.textContent]&&camTo(e.target.textContent);
 $('aim').onclick=()=>{aim=!aim;press($('aim'),aim);if(aim){tabTo('light');say(sel.size?'在舞台上拖曳，選到的燈會跟著打過去':'先選要瞄準的燈')}};
@@ -680,7 +758,7 @@ function take(m,c){if(!m||typeof m!='object')return;rx=true;try{
  if(Number.isFinite(m.beat)&&Math.abs(m.beat-beat)>.06)beat=m.beat;if(Number.isFinite(m.clock))clock=m.clock;
  if(remote){if('mu'in m){$('play').hidden=$('arm').hidden=!m.mu;$('play').textContent=m.mu==2?'暫停':'播放'}if('armed'in m){armed=!!m.armed;press($('arm'),armed)}}
  }finally{rx=false}
- if(!remote){if(m.play&&mu)$('play').onclick();if(m.arm&&mu)$('arm').onclick();const{play,arm,...z}=m;if(Object.keys(z).length)tx(z,c)}}
+ if(!remote){if(m.play&&mu)$('play').onclick();if(m.arm&&mu)$('arm').onclick();const{play,arm,an,o,ready,hit,pi,stop,...z}=m;if(Object.keys(z).length)tx(z,c)}heard(m,c)}
 const rid=()=>'sl'+[...crypto.getRandomValues(new Uint8Array(12))].map(x=>(x%36).toString(36)).join('');
 const PO={config:{iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:['turn:eu-0.turn.peerjs.com:3478','turn:us-0.turn.peerjs.com:3478'],username:'peerjs',credential:'peerjsp'}]}};
 const qstat=()=>{const n=[...conns].filter(c=>c.open).length;$('qs').textContent=n?`已連線${n}台`:'等待手機連線';$('link').textContent=n?`手機已連線`:'連手機'};
@@ -706,8 +784,8 @@ let sizeK='';function size(){const w=cv.clientWidth,h=cv.clientHeight,k=[w,h,dpr
 let pt=0,slow=0,nf=0;
 function frame(t){const raw=(t-pt)/1000;pt=t;const dt=Math.min(.1,Math.max(0,raw));size();
  if(raw<.2){slow+=raw;if(++nf==60){if(ql<0&&slow/60>.03){if(dpr>1)dpr=1;else if(q){q=0}else dpr=Math.max(.7,dpr-.15)}slow=nf=0}}
- if(!frozen){const b0=beat;beat+=dt*D.bpm/60;clock+=dt;U.time.value+=dt;if(kick){const a=Math.floor(b0*2),b=Math.floor(beat*2);if(b>a)thump(b%2)}if(auto&&beat>=autoAt){autoAt=Math.floor(beat)+8;goTo(idx()+1,1)}}
- if(mu?.duration){$('tl').children[0].style.width=mu.currentTime/mu.duration*100+'%';if(!mu.paused&&!armed&&D.tc.length){const i=D.tc.findLastIndex(e=>e.t<=mu.currentTime);if(i>=0&&i!==tcAt){tcAt=i;goTo(D.cues.findIndex(c=>c.id===D.tc[i].id),1)}}}
+ if(!frozen){const b0=beat;beat+=dt*D.bpm/60;if(mu&&!mu.paused&&D.bt.length>1&&Math.abs(D.bd-mu.duration)<1)follow(dt);clock+=dt;U.time.value+=dt;if(kick){const a=Math.floor(b0*2),b=Math.floor(beat*2);if(b>a)thump(b%2)}if(auto&&beat>=autoAt){autoAt=Math.floor(beat)+8;goTo(idx()+1,1)}}
+ if(mu?.virt&&!mu.paused&&mu.currentTime>=mu.duration)mu.pause();if(mu?.duration){$('tl').children[0].style.width=mu.currentTime/mu.duration*100+'%';if(!mu.paused&&!armed&&D.tc.length){const i=D.tc.findLastIndex(e=>e.t<=mu.currentTime);if(i>=0&&i!==tcAt){tcAt=i;goTo(D.cues.findIndex(c=>c.id===D.tc[i].id),1)}}}
  camera(dt);lights(dt);if(!frozen||shD)acts();const m=itemM[selItem];box.visible=!!m&&tab=='gear'&&!showing;if(box.visible)box.setFromObject(m);draw()}
 function start(d){let o;try{o=norm(d?.cues?d:JSON.parse(localStorage.getItem(KEY)))}catch{}const fresh=!o;D=o||norm(sample());if(fresh){const c=D.cues[3];D.live=clone(c.s);D.led={...c.led};D.cur=c.id}
  press($('frz'),frozen);sel=new Set(IDS.filter(i=>i.startsWith('back')));tabTo('light');refresh();size();camTo('觀眾席',1);still();$('load').remove();loadBand();ren.setAnimationLoop(frame);const m=/^#r=(sl[a-z0-9]{12})$/.exec(location.hash);if(m&&self.Peer)join(m[1]);addEventListener('hashchange',()=>{if(location.hash.startsWith('#r='))location.reload()})}
